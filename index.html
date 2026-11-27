@@ -23,6 +23,7 @@
   ::-webkit-scrollbar-thumb:hover { background: #475569; }
   .glow-green { box-shadow: 0 0 24px rgba(16,185,129,0.3); }
   .glow-red { box-shadow: 0 0 24px rgba(239,68,68,0.3); }
+  .glow-cyan { box-shadow: 0 0 24px rgba(6,182,212,0.3); }
   @keyframes floatUp {
     0% { opacity: 1; transform: translateY(0) scale(1); }
     100% { opacity: 0; transform: translateY(-40px) scale(1.1); }
@@ -58,6 +59,19 @@
   .version-card:active { transform: scale(0.97); }
   .version-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%); opacity: 0; transition: opacity 0.3s; }
   .version-card:hover::before { opacity: 1; }
+
+  /* Mining rig karti */
+  .rig-card { transition: all 0.2s; cursor: pointer; }
+  .rig-card:hover { transform: translateY(-2px); }
+  .rig-card:active { transform: scale(0.98); }
+  .rig-owned { border-color: #06b6d4 !important; background: rgba(6,182,212,0.1) !important; }
+  .rig-active { border-color: #10b981 !important; background: rgba(16,185,129,0.15) !important; box-shadow: 0 0 20px rgba(16,185,129,0.3); }
+
+  @keyframes mining-pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .mining-active { animation: mining-pulse 1s infinite; }
 </style>
 </head>
 <body>
@@ -146,6 +160,18 @@
           </div>
         </button>
 
+        <button onclick="openVersion('v2.2')" class="version-card text-left p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-cyan-500/50 backdrop-blur-sm">
+          <div class="flex items-start justify-between mb-3">
+            <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-black text-lg">2.2</div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-bold badge-pulse">MINING</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-black text-white mb-1">v2.2 - Madencilik</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">18 coin + Mining! 10 farkli bilgisayar, BTC kaz.</p>
+          <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
+            <span id="save-v2.2" class="text-slate-600">Kayit yok</span>
+          </div>
+        </button>
+
       </div>
 
       <div class="mt-6 text-center">
@@ -194,6 +220,7 @@
           <div class="text-[9px] uppercase tracking-wider text-slate-500">Tur</div>
           <div id="turn-display" class="font-mono-num font-bold text-xs sm:text-sm text-indigo-400">1</div>
         </div>
+        <button id="mine-tab-btn" class="hidden p-2 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-300 border border-cyan-500/50 transition btn-press text-sm font-bold" title="Madencilik">M</button>
         <button id="sound-toggle" aria-label="Sesi ac/kapat" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition btn-press text-sm">S</button>
         <button id="help-btn" aria-label="Yardim" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition btn-press text-sm">?</button>
         <button id="reset-btn" aria-label="Sifirla" class="p-2 rounded-lg bg-rose-900/40 hover:bg-rose-800/50 text-rose-300 border border-rose-700/50 transition btn-press text-sm">R</button>
@@ -203,6 +230,35 @@
 
   <div class="bg-amber-950/30 border-b border-amber-700/30 text-amber-300/90 text-[11px] sm:text-xs px-4 py-1.5 text-center font-medium">
     DIKKAT: Bu bir <strong>OYUN</strong>dur. Gercek para, gercek kripto kullanilmaz.
+  </div>
+
+  <!-- MINING PANEL (sadece v2.2) -->
+  <div id="mining-panel" class="hidden bg-slate-900/80 border-b border-cyan-500/30 px-3 sm:px-4 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span class="text-cyan-400 text-xs font-bold">MINING</span>
+        </div>
+        <div class="bg-slate-950/80 rounded-lg px-2 py-1 text-[10px] sm:text-xs">
+          <span class="text-slate-500">Aktif Rig:</span>
+          <span id="mine-active-rig" class="font-mono-num font-bold text-cyan-300">Yok</span>
+        </div>
+        <div class="bg-slate-950/80 rounded-lg px-2 py-1 text-[10px] sm:text-xs">
+          <span class="text-slate-500">BTC/sn:</span>
+          <span id="mine-btc-rate" class="font-mono-num font-bold text-amber-400">0.0000</span>
+        </div>
+        <div class="bg-slate-950/80 rounded-lg px-2 py-1 text-[10px] sm:text-xs">
+          <span class="text-slate-500">Kazilan:</span>
+          <span id="mine-pending" class="font-mono-num font-bold text-emerald-400">0.00000000 BTC</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="mine-start-btn" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] sm:text-xs transition btn-press">Baslat</button>
+        <button id="mine-stop-btn" class="hidden px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] sm:text-xs transition btn-press">Durdur</button>
+        <button id="mine-collect-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] sm:text-xs transition btn-press">BTC Topla</button>
+      </div>
+    </div>
   </div>
 
   <main class="max-w-7xl w-full mx-auto px-2 sm:px-4 py-3 sm:py-5 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
@@ -233,6 +289,7 @@
             <button data-tab="history" class="tab-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap">Gecmis</button>
             <button data-tab="alarms" class="tab-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap">Alarmlar</button>
             <button data-tab="info" class="tab-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap">Coin Bilgi</button>
+            <button data-tab="mining" id="mining-tab-btn" class="tab-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap hidden">Mining</button>
           </div>
 
           <div id="tab-chart" class="tab-panel">
@@ -306,6 +363,14 @@
           <div id="tab-info" class="tab-panel hidden">
             <div class="bg-slate-950/80 rounded-xl border border-slate-800/80 p-3 h-52 sm:h-64 overflow-y-auto">
               <div id="coin-info-content" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- MINING SEKMESI -->
+          <div id="tab-mining" class="tab-panel hidden">
+            <div class="bg-slate-950/80 rounded-xl border border-slate-800/80 p-3 h-52 sm:h-64 overflow-y-auto">
+              <div class="text-[11px] text-slate-400 mb-2">Bir bilgisayar sec ve BTC kazanmaya basla. Her bilgisayarin fiyati ve hizi farkli.</div>
+              <div id="rig-list" class="space-y-1.5"></div>
             </div>
           </div>
         </div>
@@ -459,7 +524,7 @@
       <p><strong class="text-emerald-400">Amac:</strong> 1.000 $ ile basla, kripto al/sat, net degerini buyut.</p>
       <p><strong class="text-amber-400">Kaldirac:</strong> 1x-10x arasi sec. Yuksek kaldirac = yuksek kar ama likidasyon riski.</p>
       <p><strong class="text-indigo-400">Komisyon:</strong> Her islemde %0.20 komisyon + spread odersin.</p>
-      <p><strong class="text-rose-400">RSI:</strong> 70 ustu asiri alim, 30 alti asiri satim.</p>
+      <p><strong class="text-cyan-400">Mining (v2.2):</strong> Mining sekmesinden bir bilgisayar satin al, BTC kaz. Her bilgisayarin fiyati ve hizi farkli.</p>
       <p><strong class="text-slate-300">Klavye:</strong> Space=tur, B=al, S=sat</p>
       <p class="text-amber-300/80 text-[11px] pt-2 border-t border-slate-800">DIKKAT: Bu simulasyon gercek piyasa verisi kullanmaz. Yatirim tavsiyesi degildir.</p>
     </div>
@@ -476,7 +541,7 @@
 // OYUNCU KAYIT SISTEMI
 // ============================================================
 const PLAYER_KEY = 'kripto_rush_player_id';
-const VERSIONS = ['v1.0', 'v1.1', 'v2.0', 'v2.1'];
+const VERSIONS = ['v1.0', 'v1.1', 'v2.0', 'v2.1', 'v2.2'];
 
 function getPlayerId() {
   let id = localStorage.getItem(PLAYER_KEY);
@@ -557,6 +622,24 @@ function showToast(msg) {
 }
 
 // ============================================================
+// MINING RIGS (10 BILGISAYAR)
+// ============================================================
+const MINING_RIGS = [
+  { id: 0, name: 'Pentium 4',       icon: 'PC', price: 100000,    btcPerSec: 0.00001, color: '#94a3b8', tier: 'Baslangic' },
+  { id: 1, name: 'GTX 1050',        icon: 'GC', price: 250000,    btcPerSec: 0.00003, color: '#64748b', tier: 'Baslangic' },
+  { id: 2, name: 'GTX 1660',        icon: 'GC', price: 500000,    btcPerSec: 0.00008, color: '#475569', tier: 'Orta' },
+  { id: 3, name: 'RTX 3060',        icon: 'GC', price: 1000000,   btcPerSec: 0.0002,  color: '#0891b2', tier: 'Orta' },
+  { id: 4, name: 'RTX 3080',        icon: 'GC', price: 2500000,   btcPerSec: 0.0005,  color: '#06b6d4', tier: 'Orta' },
+  { id: 5, name: 'RTX 4090',        icon: 'GC', price: 5000000,   btcPerSec: 0.0012,  color: '#0ea5e9', tier: 'Yuksek' },
+  { id: 6, name: 'ASIC S9',         icon: 'AS', price: 10000000,  btcPerSec: 0.003,   color: '#8b5cf6', tier: 'Yuksek' },
+  { id: 7, name: 'ASIC S19',        icon: 'AS', price: 25000000,  btcPerSec: 0.008,   color: '#a855f7', tier: 'Profesyonel' },
+  { id: 8, name: 'ASIC S19 Pro',    icon: 'AS', price: 50000000,  btcPerSec: 0.02,    color: '#d946ef', tier: 'Profesyonel' },
+  { id: 9, name: 'Quantum Rig X',   icon: 'QX', price: 100000000, btcPerSec: 0.97,    color: '#f59e0b', tier: 'EFSANE' }
+];
+
+const MINING_TICK_MS = 1000; // her saniye
+
+// ============================================================
 // SURUM KONFIGURASYONLARI
 // ============================================================
 const VERSION_CONFIGS = {
@@ -611,6 +694,30 @@ const VERSION_CONFIGS = {
       ATOM: { id:'ATOM', name:'Cosmos', shortName:'ATOM', icon:'O', color:'#6366f1', riskLevel:'Orta', riskColor:'blue', desc:'Interchain.', initialPrice:9, supply:300000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
       TRX: { id:'TRX', name:'Tron', shortName:'TRX', icon:'R', color:'#dc2626', riskLevel:'Orta', riskColor:'blue', desc:'Icerik platformu.', initialPrice:3, supply:90000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.20, crashChance:0.07, crashMin:-0.15, crashMax:-0.07, normalMin:-0.025, normalMax:0.030, volatility:0.8 }
     }
+  },
+  'v2.2': {
+    label: 'v2.2 - Madencilik',
+    hasMining: true,
+    assets: {
+      BTC: { id:'BTC', name:'Bitcoin', shortName:'BTC', icon:'B', color:'#f59e0b', riskLevel:'Dusuk', riskColor:'emerald', desc:'Guvenli liman.', initialPrice:100, supply:21000000, driftPct:0.003, pumpChance:0.04, pumpMin:0.05, pumpMax:0.12, crashChance:0.04, crashMin:-0.08, crashMax:-0.03, normalMin:-0.020, normalMax:0.025, volatility:0.5 },
+      ETH: { id:'ETH', name:'Ethereum', shortName:'ETH', icon:'E', color:'#38bdf8', riskLevel:'Orta', riskColor:'blue', desc:'Akilli sozlesmeler.', initialPrice:50, supply:120000000, driftPct:0.002, pumpChance:0.06, pumpMin:0.08, pumpMax:0.18, crashChance:0.06, crashMin:-0.12, crashMax:-0.06, normalMin:-0.030, normalMax:0.035, volatility:0.8 },
+      BNB: { id:'BNB', name:'Binance Coin', shortName:'BNB', icon:'N', color:'#fbbf24', riskLevel:'Orta', riskColor:'blue', desc:'Borsa tokeni.', initialPrice:30, supply:150000000, driftPct:0.002, pumpChance:0.05, pumpMin:0.06, pumpMax:0.14, crashChance:0.05, crashMin:-0.10, crashMax:-0.05, normalMin:-0.020, normalMax:0.025, volatility:0.6 },
+      SOL: { id:'SOL', name:'Solana', shortName:'SOL', icon:'S', color:'#a855f7', riskLevel:'Orta-Yuksek', riskColor:'amber', desc:'Hizli blockchain.', initialPrice:25, supply:500000000, driftPct:0.001, pumpChance:0.08, pumpMin:0.12, pumpMax:0.28, crashChance:0.10, crashMin:-0.20, crashMax:-0.10, normalMin:-0.045, normalMax:0.050, volatility:1.1 },
+      DOGE: { id:'DOGE', name:'Dogecoin', shortName:'DOGE', icon:'D', color:'#eab308', riskLevel:'Yuksek', riskColor:'orange', desc:'Meme krali.', initialPrice:8, supply:140000000000, driftPct:0, pumpChance:0.10, pumpMin:0.15, pumpMax:0.35, crashChance:0.14, crashMin:-0.30, crashMax:-0.12, normalMin:-0.055, normalMax:0.060, volatility:1.4 },
+      SHIB: { id:'SHIB', name:'Shiba Inu', shortName:'SHIB', icon:'H', color:'#ef4444', riskLevel:'Cok Yuksek', riskColor:'rose', desc:'Mikro fiyat.', initialPrice:1, supply:589000000000000, driftPct:-0.002, pumpChance:0.12, pumpMin:0.25, pumpMax:0.60, crashChance:0.17, crashMin:-0.40, crashMax:-0.18, normalMin:-0.060, normalMax:0.045, volatility:1.9 },
+      BPZ: { id:'BPZ', name:'BalpuzCoin', shortName:'BPZ', icon:'P', color:'#a855f7', riskLevel:'Asiri', riskColor:'fuchsia', desc:'Kumar!', initialPrice:10, supply:1000000000, driftPct:-0.003, pumpChance:0.11, pumpMin:0.25, pumpMax:0.55, crashChance:0.20, crashMin:-0.50, crashMax:-0.22, normalMin:-0.070, normalMax:0.050, volatility:2.3 },
+      PEPE: { id:'PEPE', name:'Pepe', shortName:'PEPE', icon:'F', color:'#22c55e', riskLevel:'Asiri', riskColor:'fuchsia', desc:'Kurbaga meme.', initialPrice:0.5, supply:420690000000000, driftPct:-0.004, pumpChance:0.12, pumpMin:0.30, pumpMax:0.65, crashChance:0.22, crashMin:-0.55, crashMax:-0.25, normalMin:-0.080, normalMax:0.050, volatility:2.8 },
+      XRP: { id:'XRP', name:'Ripple', shortName:'XRP', icon:'X', color:'#0ea5e9', riskLevel:'Orta', riskColor:'blue', desc:'Odeme odakli.', initialPrice:15, supply:100000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.06, crashMin:-0.15, crashMax:-0.07, normalMin:-0.025, normalMax:0.030, volatility:0.8 },
+      ADA: { id:'ADA', name:'Cardano', shortName:'ADA', icon:'A', color:'#3b82f6', riskLevel:'Orta', riskColor:'blue', desc:'Akilli kontrat.', initialPrice:12, supply:45000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      AVAX: { id:'AVAX', name:'Avalanche', shortName:'AVAX', icon:'V', color:'#e84142', riskLevel:'Orta-Yuksek', riskColor:'amber', desc:'Layer-1.', initialPrice:20, supply:720000000, driftPct:0.001, pumpChance:0.09, pumpMin:0.14, pumpMax:0.30, crashChance:0.10, crashMin:-0.22, crashMax:-0.11, normalMin:-0.045, normalMax:0.050, volatility:1.2 },
+      DOT: { id:'DOT', name:'Polkadot', shortName:'DOT', icon:'T', color:'#ec4899', riskLevel:'Orta', riskColor:'blue', desc:'Interoperabilite.', initialPrice:18, supply:1400000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      LINK: { id:'LINK', name:'Chainlink', shortName:'LINK', icon:'L', color:'#2563eb', riskLevel:'Orta', riskColor:'blue', desc:'Oracle lideri.', initialPrice:14, supply:1000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.06, crashMin:-0.15, crashMax:-0.07, normalMin:-0.025, normalMax:0.030, volatility:0.8 },
+      MATIC: { id:'MATIC', name:'Polygon', shortName:'MATIC', icon:'M', color:'#8b5cf6', riskLevel:'Orta', riskColor:'blue', desc:'Layer-2.', initialPrice:6, supply:10000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      LTC: { id:'LTC', name:'Litecoin', shortName:'LTC', icon:'C', color:'#94a3b8', riskLevel:'Dusuk', riskColor:'emerald', desc:'Dijital gumus.', initialPrice:40, supply:84000000, driftPct:0.002, pumpChance:0.05, pumpMin:0.06, pumpMax:0.14, crashChance:0.05, crashMin:-0.10, crashMax:-0.05, normalMin:-0.020, normalMax:0.025, volatility:0.6 },
+      XLM: { id:'XLM', name:'Stellar', shortName:'XLM', icon:'Y', color:'#06b6d4', riskLevel:'Orta', riskColor:'blue', desc:'Sinir otesi odeme.', initialPrice:5, supply:50000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      ATOM: { id:'ATOM', name:'Cosmos', shortName:'ATOM', icon:'O', color:'#6366f1', riskLevel:'Orta', riskColor:'blue', desc:'Interchain.', initialPrice:9, supply:300000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      TRX: { id:'TRX', name:'Tron', shortName:'TRX', icon:'R', color:'#dc2626', riskLevel:'Orta', riskColor:'blue', desc:'Icerik platformu.', initialPrice:3, supply:90000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.20, crashChance:0.07, crashMin:-0.15, crashMax:-0.07, normalMin:-0.025, normalMax:0.030, volatility:0.8 }
+    }
   }
 };
 
@@ -626,8 +733,9 @@ const NEWS_POOLS_GENERIC = {
 let state = null;
 let ASSETS_CONFIG = null;
 let COIN_KEYS = null;
-let currentVersion = 'v2.1';
+let currentVersion = 'v2.2';
 let autoTimer = null;
+let miningTimer = null;
 
 const INITIAL_CASH = 1000;
 const FEE_RATE = 0.002;
@@ -669,6 +777,7 @@ class SoundEngine {
   tick() { this.tone(220, 'sine', 0.04, 0.04); }
   alarm() { this.tone(880, 'square', 0.15, 0.2); setTimeout(() => this.tone(880, 'square', 0.15, 0.2), 250); }
   liquidation() { this.tone(200, 'sawtooth', 0.5, 0.25, 50); setTimeout(() => this.tone(150, 'sawtooth', 0.6, 0.25, 30), 200); }
+  mine() { this.tone(600, 'square', 0.08, 0.06, 900); }
 }
 const sound = new SoundEngine();
 
@@ -681,6 +790,15 @@ function formatMoney(a) {
   if (abs < 0.01 && abs > 0) digits = 6;
   else if (abs < 1) digits = 4;
   return (a >= 0 ? '' : '-') + abs.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' $';
+}
+function formatBTC(a) {
+  if (a === 0) return '0.00000000 BTC';
+  if (a < 0.000001) return a.toFixed(10) + ' BTC';
+  if (a < 0.01) return a.toFixed(8) + ' BTC';
+  return a.toFixed(6) + ' BTC';
+}
+function formatNum(a) {
+  return a.toLocaleString('en-US', { maximumFractionDigits: 0 });
 }
 function randomBetween(min, max) { return min + Math.random() * (max - min); }
 
@@ -720,12 +838,17 @@ function openVersion(version) {
   document.getElementById('game-screen').classList.remove('hidden');
   document.getElementById('version-badge').textContent = version;
 
+  const hasMining = VERSION_CONFIGS[version].hasMining === true;
+  document.getElementById('mining-panel').classList.toggle('hidden', !hasMining);
+  document.getElementById('mine-tab-btn').classList.toggle('hidden', !hasMining);
+  document.getElementById('mining-tab-btn').classList.toggle('hidden', !hasMining);
+
   initGameState();
 }
 
 function backToMenu() {
   stopAutoPlay();
-  // Oyunu kaydet
+  stopMining();
   saveGame();
   document.getElementById('game-screen').classList.add('hidden');
   document.getElementById('menu-screen').classList.remove('hidden');
@@ -737,6 +860,7 @@ function backToMenu() {
 // ============================================================
 function initGameState() {
   stopAutoPlay();
+  stopMining();
   const saved = loadGame();
   if (saved) {
     state = saved;
@@ -745,7 +869,15 @@ function initGameState() {
     state = {
       cash: INITIAL_CASH, selectedAsset: COIN_KEYS[0], turn: 1,
       peakNetWorth: INITIAL_CASH, profitableTrades: 0, totalTrades: 0, liquidations: 0,
-      assets: {}, tradeHistory: [], alarms: [], marketTrend: 0, activeTab: 'chart'
+      assets: {}, tradeHistory: [], alarms: [], marketTrend: 0, activeTab: 'chart',
+      mining: {
+        ownedRigs: [],
+        activeRigId: null,
+        isMining: false,
+        pendingBTC: 0,
+        totalMinedBTC: 0,
+        lastTick: Date.now()
+      }
     };
     for (const key in ASSETS_CONFIG) {
       const cfg = ASSETS_CONFIG[key];
@@ -768,19 +900,23 @@ function initGameState() {
     addNews('Borsa acildi! ' + formatMoney(INITIAL_CASH) + ' baslangic sermayen hazir.', 'neutral');
   }
 
+  if (!state.mining) {
+    state.mining = { ownedRigs: [], activeRigId: null, isMining: false, pendingBTC: 0, totalMinedBTC: 0, lastTick: Date.now() };
+  }
+
   document.getElementById('invest-input').value = '';
   setInvestMessage('', '');
   document.getElementById('bankrupt-modal').classList.add('hidden');
   document.getElementById('bankrupt-modal').classList.remove('flex');
   hideModal('help-modal');
 
-  // Alarm coin select
   const alarmCoinSel = document.getElementById('alarm-coin');
   alarmCoinSel.innerHTML = COIN_KEYS.map(k => '<option value="' + k + '">' + ASSETS_CONFIG[k].shortName + '</option>').join('');
 
-  // Aktif tab
   switchTab('chart');
   updateUI();
+  renderRigList();
+  updateMiningUI();
 }
 
 // ============================================================
@@ -806,6 +942,7 @@ function saveGame() {
       liquidations: state.liquidations, selectedAsset: state.selectedAsset,
       marketTrend: state.marketTrend,
       assets: {}, tradeHistory: state.tradeHistory.slice(0, 50), alarms: state.alarms,
+      mining: state.mining,
       savedAt: Date.now()
     };
     for (const k in state.assets) {
@@ -818,6 +955,166 @@ function saveGame() {
     }
     localStorage.setItem(getSaveKey(currentVersion), JSON.stringify(save));
   } catch (e) { }
+}
+
+// ============================================================
+// MINING FONKSIYONLARI
+// ============================================================
+function renderRigList() {
+  const el = document.getElementById('rig-list');
+  if (!el) return;
+  const m = state.mining;
+  el.innerHTML = MINING_RIGS.map(rig => {
+    const owned = m.ownedRigs.includes(rig.id);
+    const isActive = m.activeRigId === rig.id && m.isMining;
+    const canAfford = state.cash >= rig.price;
+    let cardClass = 'rig-card p-2 rounded-lg border bg-slate-900/70 border-slate-800 ';
+    let statusLabel = '';
+    if (isActive) {
+      cardClass += 'rig-active ';
+      statusLabel = '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-300 font-bold mining-active">KAZIYOR</span>';
+    } else if (owned) {
+      cardClass += 'rig-owned ';
+      statusLabel = '<span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/30 text-cyan-300 font-bold">SAHIP</span>';
+    } else if (!canAfford) {
+      cardClass += 'opacity-50 ';
+      statusLabel = '<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 font-bold">YETERSIZ</span>';
+    } else {
+      statusLabel = '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-300 font-bold">SATIN AL</span>';
+    }
+
+    return '<div class="' + cardClass + '" onclick="handleRigClick(' + rig.id + ')" style="border-left: 3px solid ' + rig.color + '">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<div class="flex items-center gap-2 min-w-0">' +
+          '<div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-[10px] shrink-0" style="background:' + rig.color + '20; border:1px solid ' + rig.color + '50; color:' + rig.color + '">' + rig.icon + '</div>' +
+          '<div class="min-w-0">' +
+            '<div class="text-[11px] font-bold text-white truncate">' + rig.name + '</div>' +
+            '<div class="text-[9px] text-slate-500">' + rig.tier + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="text-right shrink-0">' +
+          '<div class="font-mono-num text-[11px] font-bold ' + (canAfford || owned ? 'text-emerald-400' : 'text-slate-500') + '">' + formatNum(rig.price) + ' $</div>' +
+          '<div class="font-mono-num text-[9px] text-amber-400">' + formatBTC(rig.btcPerSec) + '/sn</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mt-1.5 flex items-center justify-between">' +
+        '<div class="text-[9px] text-slate-500">BTC/saniye: <span class="text-amber-300 font-mono-num">' + rig.btcPerSec + '</span></div>' +
+        statusLabel +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function handleRigClick(rigId) {
+  const rig = MINING_RIGS[rigId];
+  if (!rig) return;
+  const m = state.mining;
+
+  if (m.ownedRigs.includes(rigId)) {
+    // Sahipse: aktif yap veya durdur
+    if (m.activeRigId === rigId && m.isMining) {
+      stopMining();
+    } else {
+      m.activeRigId = rigId;
+      startMining();
+    }
+    renderRigList();
+    updateMiningUI();
+    saveGame();
+    return;
+  }
+
+  // Satin alma
+  if (state.cash < rig.price) {
+    addToast('Yetersiz nakit! ' + formatNum(rig.price) + ' $ gerekli', 'error');
+    sound.sellLoss();
+    return;
+  }
+
+  if (!confirm(rig.name + ' bilgisayarini ' + formatNum(rig.price) + ' $ karsiliginda satin almak istiyor musun?')) return;
+
+  state.cash -= rig.price;
+  m.ownedRigs.push(rigId);
+  if (m.activeRigId === null) {
+    m.activeRigId = rigId;
+    startMining();
+  }
+  sound.buy();
+  addToast(rig.name + ' satin alindi!', 'success');
+  addNews('Mining: ' + rig.name + ' satin alindi (' + formatNum(rig.price) + ' $)', 'neutral');
+  updateUI();
+  renderRigList();
+  updateMiningUI();
+  saveGame();
+}
+
+function startMining() {
+  if (!state || !state.mining) return;
+  if (state.mining.activeRigId === null) {
+    addToast('Once bir bilgisayar satin al!', 'error');
+    return;
+  }
+  state.mining.isMining = true;
+  state.mining.lastTick = Date.now();
+  document.getElementById('mine-start-btn').classList.add('hidden');
+  document.getElementById('mine-stop-btn').classList.remove('hidden');
+  sound.mine();
+
+  if (miningTimer) clearInterval(miningTimer);
+  miningTimer = setInterval(() => {
+    if (!state || !state.mining || !state.mining.isMining) return;
+    const now = Date.now();
+    const dt = Math.min((now - state.mining.lastTick) / 1000, 2); // max 2sn atlama
+    state.mining.lastTick = now;
+    const rig = MINING_RIGS.find(r => r.id === state.mining.activeRigId);
+    if (!rig) return;
+    const earnedBTC = rig.btcPerSec * dt;
+    state.mining.pendingBTC += earnedBTC;
+    state.mining.totalMinedBTC += earnedBTC;
+    updateMiningUI();
+  }, 1000);
+}
+
+function stopMining() {
+  if (!state || !state.mining) return;
+  state.mining.isMining = false;
+  if (miningTimer) { clearInterval(miningTimer); miningTimer = null; }
+  const s = document.getElementById('mine-start-btn');
+  const t = document.getElementById('mine-stop-btn');
+  if (s) s.classList.remove('hidden');
+  if (t) t.classList.add('hidden');
+  renderRigList();
+}
+
+function collectMining() {
+  if (!state || !state.mining) return;
+  const btc = state.mining.pendingBTC;
+  if (btc <= 0) { addToast('Toplanacak BTC yok', 'error'); return; }
+  // BTC'yi coine ekle (BTC fiyatindan $'a cevir)
+  const btcAsset = state.assets['BTC'];
+  if (!btcAsset) { addToast('BTC bulunamadi', 'error'); return; }
+  const usdValue = btc * btcAsset.price;
+  btcAsset.coinsHeld += btc;
+  btcAsset.investedCost += usdValue;
+  state.mining.pendingBTC = 0;
+  sound.sellProfit();
+  addToast('+' + formatBTC(btc) + ' kasaya eklendi!', 'success');
+  addNews('Mining: ' + formatBTC(btc) + ' BTC cuzdana eklendi (' + formatMoney(usdValue) + ')', 'neutral');
+  updateUI();
+  updateMiningUI();
+  saveGame();
+}
+
+function updateMiningUI() {
+  if (!state || !state.mining) return;
+  const m = state.mining;
+  const rig = MINING_RIGS.find(r => r.id === m.activeRigId);
+  const activeEl = document.getElementById('mine-active-rig');
+  const rateEl = document.getElementById('mine-btc-rate');
+  const pendingEl = document.getElementById('mine-pending');
+  if (activeEl) activeEl.textContent = rig ? rig.name : 'Yok';
+  if (rateEl) rateEl.textContent = rig ? rig.btcPerSec.toString() : '0.0000';
+  if (pendingEl) pendingEl.textContent = formatBTC(m.pendingBTC);
 }
 
 // ============================================================
@@ -1099,6 +1396,7 @@ function switchTab(tab) {
   if (tab === 'history') renderTradeHistory();
   if (tab === 'alarms') renderAlarms();
   if (tab === 'info') renderCoinInfo();
+  if (tab === 'mining') renderRigList();
 }
 
 // ============================================================
@@ -1428,7 +1726,9 @@ function updateUI() {
   if (state.activeTab === 'history') renderTradeHistory();
   if (state.activeTab === 'alarms') renderAlarms();
   if (state.activeTab === 'info') renderCoinInfo();
+  if (state.activeTab === 'mining') renderRigList();
   drawPieChart();
+  updateMiningUI();
 }
 
 // ============================================================
@@ -1510,12 +1810,20 @@ function bindEvents() {
     saveGame();
   });
 
+  // Mining butonlari
+  document.getElementById('mine-start-btn').addEventListener('click', startMining);
+  document.getElementById('mine-stop-btn').addEventListener('click', stopMining);
+  document.getElementById('mine-collect-btn').addEventListener('click', collectMining);
+  document.getElementById('mine-tab-btn').addEventListener('click', function() { switchTab('mining'); });
+  document.getElementById('mining-tab-btn').addEventListener('click', function() { switchTab('mining'); });
+
   document.addEventListener('keydown', function(e) {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
     if (document.getElementById('game-screen').classList.contains('hidden')) return;
     if (e.code === 'Space') { e.preventDefault(); advanceMarket(); }
     else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); investBtn.click(); }
     else if (e.key === 's' || e.key === 'S') { e.preventDefault(); if (!document.getElementById('sell-btn').disabled) sellPosition(); }
+    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); if (!document.getElementById('mining-tab-btn').classList.contains('hidden')) switchTab('mining'); }
   });
 
   let resizeTimer;
