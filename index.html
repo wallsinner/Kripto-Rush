@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KRIPTO RUSH - Borsa Simulasyon Oyunu</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: radial-gradient(ellipse at top, #0c1220 0%, #090d16 50%, #05070c 100%);
+    color: #e2e8f0;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+  .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  .glow-green { box-shadow: 0 0 24px rgba(16,185,129,0.3); }
+  .glow-red { box-shadow: 0 0 24px rgba(239,68,68,0.3); }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-40px) scale(1.1); }
+  }
+  .floating-feedback { animation: floatUp 1.2s cubic-bezier(.2,.8,.2,1) forwards; pointer-events: none; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+  .toast-enter { animation: slideIn 0.3s ease-out; }
+  .btn-press:active:not(:disabled) { transform: scale(0.96); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+  .tab-active { background: #1e293b !important; color: #fff !important; border-color: #10b981 !important; }
+  @keyframes pulseAnim { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+  .badge-pulse { animation: pulseAnim 1.5s infinite; }
+  .lev-slider { -webkit-appearance: none; height: 6px; border-radius: 3px; background: #1e293b; outline: none; }
+  .lev-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; cursor: pointer; border: 2px solid #fff; }
+  .lev-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; cursor: pointer; border: 2px solid #fff; }
+  .hidden { display: none !important; }
+  .coin-tab { transition: all 0.15s; }
+  .coin-tab:hover { transform: translateY(-1px); }
+  #asset-tabs { max-height: 180px; overflow-y: auto; padding-right: 4px; }
+  @media (min-width: 640px) { #asset-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+  .bg-grid {
+    background-image: linear-gradient(rgba(16,185,129,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .float-anim { animation: float 4s ease-in-out infinite; }
+  @keyframes glow-pulse { 0%,100% { text-shadow: 0 0 20px rgba(16,185,129,0.5); } 50% { text-shadow: 0 0 40px rgba(16,185,129,0.9); } }
+  .title-glow { animation: glow-pulse 3s ease-in-out infinite; }
+  .version-card { transition: all 0.3s cubic-bezier(.2,.8,.2,1); cursor: pointer; position: relative; overflow: hidden; }
+  .version-card:active { transform: scale(0.97); }
+  .version-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%); opacity: 0; transition: opacity 0.3s; }
+  .version-card:hover::before { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- MENU EKRANI -->
+<!-- ============================================================ -->
+<div id="menu-screen" class="bg-grid min-h-screen flex flex-col relative">
+  <div class="fixed top-10 left-10 w-64 h-64 rounded-full bg-emerald-500/5 blur-3xl pointer-events-none"></div>
+  <div class="fixed bottom-10 right-10 w-96 h-96 rounded-full bg-indigo-500/5 blur-3xl pointer-events-none"></div>
+  <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-fuchsia-500/5 blur-3xl pointer-events-none"></div>
+
+  <header class="px-4 pt-6 sm:pt-10 pb-2 text-center relative z-10">
+    <div class="inline-flex items-center gap-3 mb-3">
+      <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-black text-2xl shadow-lg glow-green float-anim">B</div>
+    </div>
+    <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight title-glow">KRIPTO RUSH</h1>
+    <p class="text-sm sm:text-base text-slate-400 mt-2 font-medium">Borsa Simulasyon Oyunu</p>
+    <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] sm:text-xs font-semibold">
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-400 badge-pulse"></span>
+      Gercek para yok - %100 oyun
+    </div>
+  </header>
+
+  <div id="player-info" class="mx-auto mt-4 px-3 sm:px-4 max-w-md w-full relative z-10">
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between text-xs backdrop-blur-sm">
+      <div class="flex items-center gap-2">
+        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+        <span class="text-slate-400">Oyuncu:</span>
+        <span id="player-id" class="font-mono font-bold text-emerald-400">-</span>
+      </div>
+      <div class="text-slate-500 text-[10px]" id="player-save-info">Yukleniyor...</div>
+    </div>
+  </div>
+
+  <main class="flex-grow flex items-center justify-center px-3 sm:px-4 py-6 relative z-10">
+    <div class="w-full max-w-4xl">
+      <h2 class="text-center text-slate-400 text-xs sm:text-sm font-bold uppercase tracking-widest mb-4">Bir Surum Sec</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+
+        <button onclick="openVersion('v1.0')" class="version-card text-left p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-emerald-500/50 backdrop-blur-sm">
+          <div class="flex items-start justify-between mb-3">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-black text-lg">1.0</div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold">KLASIK</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-black text-white mb-1">v1.0 - Klasik</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">3 coin (BTC, ETH, BPZ). Basit yatirim, manuel tur.</p>
+          <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
+            <span id="save-v1.0" class="text-slate-600">Kayit yok</span>
+          </div>
+        </button>
+
+        <button onclick="openVersion('v1.1')" class="version-card text-left p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-blue-500/50 backdrop-blur-sm">
+          <div class="flex items-start justify-between mb-3">
+            <div class="w-11 h-11 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 font-black text-lg">1.1</div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30 font-bold">DENGELI</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-black text-white mb-1">v1.1 - Dengeli</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">Manuel miktar girisi, hizli yatir butonlari.</p>
+          <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
+            <span id="save-v1.1" class="text-slate-600">Kayit yok</span>
+          </div>
+        </button>
+
+        <button onclick="openVersion('v2.0')" class="version-card text-left p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-amber-500/50 backdrop-blur-sm">
+          <div class="flex items-start justify-between mb-3">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 font-black text-lg">2.0</div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold">ZOR</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-black text-white mb-1">v2.0 - Zor Mod</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">8 coin, kaldirac, likidasyon, RSI, emir defteri.</p>
+          <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
+            <span id="save-v2.0" class="text-slate-600">Kayit yok</span>
+          </div>
+        </button>
+
+        <button onclick="openVersion('v2.1')" class="version-card text-left p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-fuchsia-500/50 backdrop-blur-sm">
+          <div class="flex items-start justify-between mb-3">
+            <div class="w-11 h-11 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center justify-center text-fuchsia-400 font-black text-lg">2.1</div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-fuchsia-500/10 text-fuchsia-400 border border-fuchsia-500/30 font-bold badge-pulse">YENI</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-black text-white mb-1">v2.1 - 18 Coin</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">18 coin, piyasa trendi, alarmlar, en zengin surum.</p>
+          <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
+            <span id="save-v2.1" class="text-slate-600">Kayit yok</span>
+          </div>
+        </button>
+
+      </div>
+
+      <div class="mt-6 text-center">
+        <button onclick="resetAllSaves()" class="text-[11px] text-slate-500 hover:text-rose-400 transition px-3 py-1.5 rounded-lg hover:bg-rose-500/10">
+          Tum kayitlari sifirla
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="text-center text-[10px] sm:text-xs text-slate-600 py-4 px-4 relative z-10">
+    <p>Kripto Rush bir eglence oyunudur. Gercek para veya kripto varlik icermez.</p>
+    <p class="mt-1">(c) 2025 Kripto Rush - Tum ilerleme cihazinizda saklanir</p>
+  </footer>
+</div>
+
+<!-- ============================================================ -->
+<!-- OYUN EKRANI -->
+<!-- ============================================================ -->
+<div id="game-screen" class="hidden min-h-screen flex flex-col">
+
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <button onclick="backToMenu()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition btn-press flex items-center justify-center font-bold text-sm" aria-label="Menuye don">&lt;</button>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-black text-lg shadow-lg glow-green">B</div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white flex items-center gap-2">
+            KRIPTO RUSH
+            <span id="version-badge" class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">v1.0</span>
+          </h1>
+          <p class="text-[10px] text-slate-400 hidden sm:block">Gercek para yok - Sadece eglence</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-3 flex-wrap justify-end">
+        <div class="bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1 text-right">
+          <div class="text-[9px] uppercase tracking-wider text-slate-500">Nakit</div>
+          <div id="cash-display" class="font-mono-num font-bold text-xs sm:text-sm text-white">1.000,00 $</div>
+        </div>
+        <div class="bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1 text-right">
+          <div class="text-[9px] uppercase tracking-wider text-slate-500">Net Deger</div>
+          <div id="networth-display" class="font-mono-num font-bold text-xs sm:text-sm text-emerald-400">1.000,00 $</div>
+        </div>
+        <div class="bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1 text-right hidden sm:block">
+          <div class="text-[9px] uppercase tracking-wider text-slate-500">Tur</div>
+          <div id="turn-display" class="font-mono-num font-bold text-xs sm:text-sm text-indigo-400">1</div>
+        </div>
+        <button id="sound-toggle" aria-label="Sesi ac/kapat" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition btn-press text-sm">S</button>
+        <button id="help-btn" aria-label="Yardim" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition btn-press text-sm">?</button>
+        <button id="reset-btn" aria-label="Sifirla" class="p-2 rounded-lg bg-rose-900/40 hover:bg-rose-800/50 text-rose-300 border border-rose-700/50 transition btn-press text-sm">R</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="bg-amber-950/30 border-b border-amber-700/30 text-amber-300/90 text-[11px] sm:text-xs px-4 py-1.5 text-center font-medium">
+    DIKKAT: Bu bir <strong>OYUN</strong>dur. Gercek para, gercek kripto kullanilmaz.
+  </div>
+
+  <main class="max-w-7xl w-full mx-auto px-2 sm:px-4 py-3 sm:py-5 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
+
+    <div class="lg:col-span-8 flex flex-col gap-3 sm:gap-4">
+      <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5" id="asset-tabs" role="tablist"></div>
+
+      <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 sm:p-5 shadow-xl">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="coin-icon" class="text-xl sm:text-2xl">B</span>
+              <h2 id="coin-name" class="text-sm sm:text-xl font-bold text-white">Bitcoin (BTC)</h2>
+              <span id="coin-risk-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">...</span>
+            </div>
+            <p id="coin-desc" class="text-[11px] text-slate-400 mt-0.5 leading-snug">...</p>
+          </div>
+          <div class="text-right">
+            <div id="coin-price" class="font-mono-num text-lg sm:text-2xl font-extrabold text-white tracking-tight">100,00 $</div>
+            <div id="coin-last-change" class="font-mono-num text-[11px] sm:text-sm font-semibold text-slate-400">Son tur: %0.00</div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="flex gap-1 mb-2 overflow-x-auto pb-1">
+            <button data-tab="chart" class="tab-btn tab-active px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap">Grafik</button>
+            <button data-tab="orderbook" class="tab-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap">Emir Defteri</button>
+            <button data-tab="history" class="tab-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap">Gecmis</button>
+            <button data-tab="alarms" class="tab-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap">Alarmlar</button>
+            <button data-tab="info" class="tab-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/50 text-slate-400 border border-slate-700 transition whitespace-nowrap">Coin Bilgi</button>
+          </div>
+
+          <div id="tab-chart" class="tab-panel">
+            <div id="chart-wrapper" class="w-full h-52 sm:h-64 bg-slate-950/80 rounded-xl border border-slate-800/80 relative overflow-hidden">
+              <canvas id="priceChart"></canvas>
+              <div id="floating-container" class="absolute inset-0 pointer-events-none flex items-center justify-center"></div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 mt-2 text-[10px] sm:text-xs">
+              <div class="bg-slate-950/60 rounded-lg p-1.5 text-center">
+                <div class="text-slate-500">RSI(14)</div>
+                <div id="rsi-val" class="font-mono-num font-bold text-slate-300">50.0</div>
+              </div>
+              <div class="bg-slate-950/60 rounded-lg p-1.5 text-center">
+                <div class="text-slate-500">24s Yuksek</div>
+                <div id="high-val" class="font-mono-num font-bold text-emerald-400">-</div>
+              </div>
+              <div class="bg-slate-950/60 rounded-lg p-1.5 text-center">
+                <div class="text-slate-500">24s Dusuk</div>
+                <div id="low-val" class="font-mono-num font-bold text-rose-400">-</div>
+              </div>
+              <div class="bg-slate-950/60 rounded-lg p-1.5 text-center">
+                <div class="text-slate-500">Volatilite</div>
+                <div id="vol-val" class="font-mono-num font-bold text-amber-400">-</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-orderbook" class="tab-panel hidden">
+            <div class="bg-slate-950/80 rounded-xl border border-slate-800/80 p-3 h-52 sm:h-64 overflow-y-auto">
+              <div class="grid grid-cols-2 gap-3 text-[11px]">
+                <div>
+                  <div class="text-emerald-400 font-bold mb-1.5">ALIS (Bids)</div>
+                  <div id="order-bids" class="space-y-0.5"></div>
+                </div>
+                <div>
+                  <div class="text-rose-400 font-bold mb-1.5">SATIS (Asks)</div>
+                  <div id="order-asks" class="space-y-0.5"></div>
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-500 text-center mt-2 pt-2 border-t border-slate-800">
+                Spread: <span id="spread-val" class="font-mono-num text-slate-400">0.00 $</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-history" class="tab-panel hidden">
+            <div class="bg-slate-950/80 rounded-xl border border-slate-800/80 p-2 h-52 sm:h-64 overflow-y-auto">
+              <div id="trade-history" class="space-y-1 text-[11px]">
+                <div class="text-slate-500 text-center py-8">Henuz islem yok</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-alarms" class="tab-panel hidden">
+            <div class="bg-slate-950/80 rounded-xl border border-slate-800/80 p-3 h-52 sm:h-64 overflow-y-auto">
+              <div class="flex gap-2 mb-2">
+                <select id="alarm-coin" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white flex-1"></select>
+                <select id="alarm-dir" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                  <option value="above">Ustunde</option>
+                  <option value="below">Altinda</option>
+                </select>
+                <input id="alarm-price" type="number" step="any" placeholder="Fiyat" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white w-20 font-mono-num">
+                <button id="alarm-add" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold btn-press">+</button>
+              </div>
+              <div id="alarm-list" class="space-y-1 text-[11px]">
+                <div class="text-slate-500 text-center py-4">Alarm yok</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-info" class="tab-panel hidden">
+            <div class="bg-slate-950/80 rounded-xl border border-slate-800/80 p-3 h-52 sm:h-64 overflow-y-auto">
+              <div id="coin-info-content" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="next-turn-btn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/25 transition flex items-center gap-1.5 btn-press">
+              Piyasayi Ilerlet <kbd class="hidden sm:inline text-[9px] px-1 py-0.5 rounded bg-white/20">Space</kbd>
+            </button>
+            <button id="auto-play-btn" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px] sm:text-xs border border-slate-700 transition flex items-center gap-1.5 btn-press">
+              <span id="auto-icon">></span> <span id="auto-text">Otomatik</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] sm:text-xs text-slate-400">
+            <span id="market-mood" class="px-2 py-1 rounded-lg bg-slate-800/90 text-slate-300 font-medium">Piyasa: Sakin</span>
+            <span id="market-trend" class="px-2 py-1 rounded-lg bg-slate-800/90 text-slate-400 font-mono-num hidden sm:inline">Trend: -</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 sm:p-5 shadow-xl">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Pozisyon</span>
+                <span id="position-status-badge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Yok</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 my-2">
+                <div><div class="text-[10px] text-slate-500">Ana Para</div><div id="invested-amount" class="font-mono-num text-sm font-bold text-slate-200">0,00 $</div></div>
+                <div><div class="text-[10px] text-slate-500">Guncel Deger</div><div id="current-pos-value" class="font-mono-num text-sm font-bold text-white">0,00 $</div></div>
+                <div><div class="text-[10px] text-slate-500">Ort. Maliyet</div><div id="avg-cost" class="font-mono-num text-xs font-semibold text-slate-300">-</div></div>
+                <div><div class="text-[10px] text-slate-500">Kaldirac</div><div id="leverage-display" class="font-mono-num text-xs font-semibold text-amber-400">1x</div></div>
+              </div>
+              <div id="liq-warning" class="hidden text-[10px] text-rose-400 font-bold bg-rose-950/40 border border-rose-700/40 rounded-lg px-2 py-1 mb-1.5">
+                DIKKAT Likidasyon: <span id="liq-price" class="font-mono-num">-</span>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between">
+              <span class="text-[10px] text-slate-400">K/Z:</span>
+              <span id="pnl-display" class="font-mono-num text-xs sm:text-sm font-extrabold text-slate-400">0,00 $ (%0.0)</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col justify-between gap-2">
+            <div>
+              <label for="invest-input" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 block">Yatirim Miktari ($)</label>
+              <div class="flex items-stretch gap-1.5">
+                <input id="invest-input" type="number" inputmode="decimal" placeholder="orn: 250" min="0.01" step="any" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-lg px-2.5 py-2 font-mono-num text-sm text-white placeholder-slate-600 transition">
+                <button id="invest-submit-btn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] sm:text-xs shadow-lg shadow-emerald-600/20 transition whitespace-nowrap btn-press">AL</button>
+              </div>
+              <div class="flex gap-1 mt-1.5">
+                <button class="quick-amt flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold btn-press" data-pct="0.25">25%</button>
+                <button class="quick-amt flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold btn-press" data-pct="0.5">50%</button>
+                <button class="quick-amt flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold btn-press" data-pct="1">MAX</button>
+              </div>
+              <div id="invest-status-msg" class="text-[10px] font-bold mt-1 min-h-[0.9rem]"></div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Kaldirac</span>
+                <span id="lev-label" class="text-[10px] font-mono-num text-amber-400 font-bold">1x</span>
+              </div>
+              <input id="leverage-slider" type="range" min="1" max="10" step="1" value="1" class="lev-slider w-full">
+            </div>
+
+            <div class="text-[9px] text-slate-500 text-center bg-slate-950/60 rounded-lg py-1">
+              Komisyon: %0.20 - <span id="fee-preview">Tahmini: 0,00 $</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="sell-btn" disabled class="py-2.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:border-slate-700 text-white font-extrabold text-[11px] sm:text-xs shadow-lg transition flex items-center justify-center gap-1 btn-press">
+                SAT <kbd class="hidden sm:inline text-[9px] opacity-70">S</kbd>
+              </button>
+              <button id="hodl-btn" class="py-2.5 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-extrabold text-[11px] sm:text-xs transition flex items-center justify-center gap-1 btn-press">HODL</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
+      <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl">
+        <h3 class="font-bold text-xs sm:text-sm text-white mb-2">Portfoy Dagitimi</h3>
+        <div class="flex items-center gap-3">
+          <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0">
+            <canvas id="pie-chart" width="96" height="96"></canvas>
+          </div>
+          <div id="pie-legend" class="flex-1 space-y-0.5 text-[10px] sm:text-xs max-h-24 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col h-64 sm:h-72 shadow-xl">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+          <h3 class="font-bold text-xs sm:text-sm text-white flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+            Canli Haber Akisi
+          </h3>
+          <span class="text-[9px] text-slate-500">Sinyaller</span>
+        </div>
+        <div id="news-feed" class="flex-grow overflow-y-auto space-y-1.5 pr-1 text-[11px]" aria-live="polite"></div>
+      </div>
+
+      <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col gap-2">
+        <h3 class="font-bold text-xs sm:text-sm text-white">Kariyer Ozeti</h3>
+        <div class="grid grid-cols-2 gap-1.5 text-[10px] sm:text-xs">
+          <div class="bg-slate-950/80 p-2 rounded-lg border border-slate-800/80">
+            <div class="text-slate-500">En Yuksek</div>
+            <div id="stat-peak" class="font-mono-num font-bold text-emerald-400 text-xs sm:text-sm mt-0.5">1.000,00 $</div>
+          </div>
+          <div class="bg-slate-950/80 p-2 rounded-lg border border-slate-800/80">
+            <div class="text-slate-500">Karli Satis</div>
+            <div id="stat-trades" class="font-mono-num font-bold text-white text-xs sm:text-sm mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-950/80 p-2 rounded-lg border border-slate-800/80">
+            <div class="text-slate-500">Toplam Islem</div>
+            <div id="stat-total-trades" class="font-mono-num font-bold text-slate-300 text-xs sm:text-sm mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-950/80 p-2 rounded-lg border border-slate-800/80">
+            <div class="text-slate-500">Likidasyon</div>
+            <div id="stat-liq" class="font-mono-num font-bold text-rose-400 text-xs sm:text-sm mt-0.5">0</div>
+          </div>
+        </div>
+        <div class="bg-indigo-950/30 border border-indigo-500/20 rounded-lg p-2 text-[10px] text-indigo-200/80 leading-snug">
+          <strong>Taktik:</strong> Kucuk karli islemler yap, stop-loss kullan. Kaldirac karari da zarari da buyutur.
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: IFLAS -->
+<div id="bankrupt-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl">
+    <div class="text-5xl mb-3 font-black text-rose-500">X</div>
+    <h2 class="text-xl font-extrabold text-white mb-2">Piyasa Seni Yuttu!</h2>
+    <p class="text-sm text-slate-300 mb-5">Tum paran sifirlandi. Ama yeni baslangic her zaman mumkun!</p>
+    <button id="modal-reset-btn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition btn-press">Yeni Sermaye (1.000 $)</button>
+  </div>
+</div>
+
+<!-- MODAL: YARDIM -->
+<div id="help-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-lg font-extrabold text-white">Nasil Oynanir?</h2>
+      <button id="help-close" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+    </div>
+    <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
+      <p><strong class="text-emerald-400">Amac:</strong> 1.000 $ ile basla, kripto al/sat, net degerini buyut.</p>
+      <p><strong class="text-amber-400">Kaldirac:</strong> 1x-10x arasi sec. Yuksek kaldirac = yuksek kar ama likidasyon riski.</p>
+      <p><strong class="text-indigo-400">Komisyon:</strong> Her islemde %0.20 komisyon + spread odersin.</p>
+      <p><strong class="text-rose-400">RSI:</strong> 70 ustu asiri alim, 30 alti asiri satim.</p>
+      <p><strong class="text-slate-300">Klavye:</strong> Space=tur, B=al, S=sat</p>
+      <p class="text-amber-300/80 text-[11px] pt-2 border-t border-slate-800">DIKKAT: Bu simulasyon gercek piyasa verisi kullanmaz. Yatirim tavsiyesi degildir.</p>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container" class="fixed bottom-4 right-4 z-40 space-y-2 pointer-events-none" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+// ============================================================
+// OYUNCU KAYIT SISTEMI
+// ============================================================
+const PLAYER_KEY = 'kripto_rush_player_id';
+const VERSIONS = ['v1.0', 'v1.1', 'v2.0', 'v2.1'];
+
+function getPlayerId() {
+  let id = localStorage.getItem(PLAYER_KEY);
+  if (!id) {
+    id = 'P-' + Date.now().toString(36) + '-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+    localStorage.setItem(PLAYER_KEY, id);
+  }
+  return id;
+}
+
+function getSaveKey(version) {
+  return 'kripto_rush_save_' + getPlayerId() + '_' + version;
+}
+
+function hasSave(version) {
+  try {
+    const raw = localStorage.getItem(getSaveKey(version));
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    return data && (data.cash !== undefined || data.turn !== undefined);
+  } catch (e) { return false; }
+}
+
+function getSaveSummary(version) {
+  try {
+    const raw = localStorage.getItem(getSaveKey(version));
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    return { cash: data.cash || 0, turn: data.turn || 1, peak: data.peakNetWorth || 0 };
+  } catch (e) { return null; }
+}
+
+function updatePlayerInfo() {
+  const pid = getPlayerId();
+  const pidEl = document.getElementById('player-id');
+  if (pidEl) pidEl.textContent = pid;
+  const saved = VERSIONS.filter(v => hasSave(v));
+  const infoEl = document.getElementById('player-save-info');
+  if (infoEl) infoEl.textContent = saved.length === 0 ? 'Henuz kayit yok' : saved.length + ' surumde kayit var';
+
+  VERSIONS.forEach(v => {
+    const el = document.getElementById('save-' + v);
+    if (!el) return;
+    if (hasSave(v)) {
+      const s = getSaveSummary(v);
+      el.textContent = 'Tur ' + s.turn + ' - ' + formatMoneyStatic(s.cash);
+      el.className = 'text-emerald-400 font-semibold';
+    } else {
+      el.textContent = 'Kayit yok';
+      el.className = 'text-slate-600';
+    }
+  });
+}
+
+function formatMoneyStatic(a) {
+  const abs = Math.abs(a || 0);
+  let digits = 2;
+  if (abs < 0.01 && abs > 0) digits = 6;
+  else if (abs < 1) digits = 4;
+  return (a >= 0 ? '' : '-') + abs.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' $';
+}
+
+function resetAllSaves() {
+  if (!confirm('Tum surumlerdeki ilerlemen silinecek. Emin misin?')) return;
+  VERSIONS.forEach(v => localStorage.removeItem(getSaveKey(v)));
+  updatePlayerInfo();
+  showToast('Tum kayitlar sifirlandi');
+}
+
+function showToast(msg) {
+  const c = document.getElementById('toast-container');
+  if (!c) return;
+  const t = document.createElement('div');
+  t.className = 'toast-enter max-w-xs px-4 py-2.5 rounded-xl shadow-2xl border text-xs font-semibold bg-slate-900/95 border-slate-700 text-slate-200';
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+// ============================================================
+// SURUM KONFIGURASYONLARI
+// ============================================================
+const VERSION_CONFIGS = {
+  'v1.0': {
+    label: 'v1.0 - Klasik',
+    assets: {
+      BTC: { id:'BTC', name:'Bitcoin', shortName:'BTC', icon:'B', color:'#f59e0b', riskLevel:'Dusuk', riskColor:'emerald', desc:'Guvenli liman. Yavas buyur.', initialPrice:100, supply:21000000, driftPct:0.003, pumpChance:0.10, pumpMin:0.30, pumpMax:0.60, crashChance:0.04, crashMin:-0.25, crashMax:-0.15, normalMin:-0.055, normalMax:0.025, volatility:0.6 },
+      ETH: { id:'ETH', name:'Ethereum', shortName:'ETH', icon:'E', color:'#38bdf8', riskLevel:'Orta', riskColor:'blue', desc:'Akilli sozlesmeler lideri.', initialPrice:50, supply:120000000, driftPct:0.002, pumpChance:0.18, pumpMin:0.15, pumpMax:0.35, crashChance:0.07, crashMin:-0.22, crashMax:-0.12, normalMin:-0.06, normalMax:0.04, volatility:0.9 },
+      BPZ: { id:'BPZ', name:'BalpuzCoin', shortName:'BPZ', icon:'P', color:'#a855f7', riskLevel:'Asiri', riskColor:'fuchsia', desc:'Kumar! Roketler ama cakilir.', initialPrice:10, supply:1000000000, driftPct:0, pumpChance:0.12, pumpMin:0.60, pumpMax:1.40, crashChance:0.20, crashMin:-0.45, crashMax:-0.25, normalMin:-0.10, normalMax:0.08, volatility:2.0 }
+    }
+  },
+  'v1.1': {
+    label: 'v1.1 - Dengeli',
+    assets: {
+      BTC: { id:'BTC', name:'Bitcoin', shortName:'BTC', icon:'B', color:'#f59e0b', riskLevel:'Dusuk', riskColor:'emerald', desc:'Guvenli liman. Yavas buyur.', initialPrice:100, supply:21000000, driftPct:0.003, pumpChance:0.08, pumpMin:0.20, pumpMax:0.40, crashChance:0.04, crashMin:-0.20, crashMax:-0.10, normalMin:-0.040, normalMax:0.025, volatility:0.6 },
+      ETH: { id:'ETH', name:'Ethereum', shortName:'ETH', icon:'E', color:'#38bdf8', riskLevel:'Orta', riskColor:'blue', desc:'Akilli sozlesmeler lideri.', initialPrice:50, supply:120000000, driftPct:0.002, pumpChance:0.12, pumpMin:0.12, pumpMax:0.28, crashChance:0.07, crashMin:-0.18, crashMax:-0.10, normalMin:-0.045, normalMax:0.035, volatility:0.9 },
+      BPZ: { id:'BPZ', name:'BalpuzCoin', shortName:'BPZ', icon:'P', color:'#a855f7', riskLevel:'Asiri', riskColor:'fuchsia', desc:'Kumar! Duzeltildi.', initialPrice:10, supply:1000000000, driftPct:-0.002, pumpChance:0.10, pumpMin:0.40, pumpMax:0.90, crashChance:0.15, crashMin:-0.40, crashMax:-0.20, normalMin:-0.08, normalMax:0.06, volatility:1.8 }
+    }
+  },
+  'v2.0': {
+    label: 'v2.0 - Zor Mod',
+    assets: {
+      BTC: { id:'BTC', name:'Bitcoin', shortName:'BTC', icon:'B', color:'#f59e0b', riskLevel:'Dusuk', riskColor:'emerald', desc:'Guvenli liman.', initialPrice:100, supply:21000000, driftPct:0.003, pumpChance:0.04, pumpMin:0.05, pumpMax:0.12, crashChance:0.04, crashMin:-0.08, crashMax:-0.03, normalMin:-0.020, normalMax:0.025, volatility:0.5 },
+      ETH: { id:'ETH', name:'Ethereum', shortName:'ETH', icon:'E', color:'#38bdf8', riskLevel:'Orta', riskColor:'blue', desc:'Akilli sozlesmeler.', initialPrice:50, supply:120000000, driftPct:0.002, pumpChance:0.06, pumpMin:0.08, pumpMax:0.18, crashChance:0.06, crashMin:-0.12, crashMax:-0.06, normalMin:-0.030, normalMax:0.035, volatility:0.8 },
+      BNB: { id:'BNB', name:'Binance Coin', shortName:'BNB', icon:'N', color:'#fbbf24', riskLevel:'Orta', riskColor:'blue', desc:'Borsa tokeni.', initialPrice:30, supply:150000000, driftPct:0.002, pumpChance:0.05, pumpMin:0.06, pumpMax:0.14, crashChance:0.05, crashMin:-0.10, crashMax:-0.05, normalMin:-0.020, normalMax:0.025, volatility:0.6 },
+      SOL: { id:'SOL', name:'Solana', shortName:'SOL', icon:'S', color:'#a855f7', riskLevel:'Orta-Yuksek', riskColor:'amber', desc:'Hizli blockchain.', initialPrice:25, supply:500000000, driftPct:0.001, pumpChance:0.08, pumpMin:0.12, pumpMax:0.28, crashChance:0.10, crashMin:-0.20, crashMax:-0.10, normalMin:-0.045, normalMax:0.050, volatility:1.1 },
+      DOGE: { id:'DOGE', name:'Dogecoin', shortName:'DOGE', icon:'D', color:'#eab308', riskLevel:'Yuksek', riskColor:'orange', desc:'Meme krali.', initialPrice:8, supply:140000000000, driftPct:0, pumpChance:0.10, pumpMin:0.15, pumpMax:0.35, crashChance:0.14, crashMin:-0.30, crashMax:-0.12, normalMin:-0.055, normalMax:0.060, volatility:1.4 },
+      SHIB: { id:'SHIB', name:'Shiba Inu', shortName:'SHIB', icon:'H', color:'#ef4444', riskLevel:'Cok Yuksek', riskColor:'rose', desc:'Mikro fiyat.', initialPrice:1, supply:589000000000000, driftPct:-0.002, pumpChance:0.12, pumpMin:0.25, pumpMax:0.60, crashChance:0.17, crashMin:-0.40, crashMax:-0.18, normalMin:-0.060, normalMax:0.045, volatility:1.9 },
+      BPZ: { id:'BPZ', name:'BalpuzCoin', shortName:'BPZ', icon:'P', color:'#a855f7', riskLevel:'Asiri', riskColor:'fuchsia', desc:'Kumar!', initialPrice:10, supply:1000000000, driftPct:-0.003, pumpChance:0.11, pumpMin:0.25, pumpMax:0.55, crashChance:0.20, crashMin:-0.50, crashMax:-0.22, normalMin:-0.070, normalMax:0.050, volatility:2.3 },
+      PEPE: { id:'PEPE', name:'Pepe', shortName:'PEPE', icon:'F', color:'#22c55e', riskLevel:'Asiri', riskColor:'fuchsia', desc:'Kurbaga meme.', initialPrice:0.5, supply:420690000000000, driftPct:-0.004, pumpChance:0.12, pumpMin:0.30, pumpMax:0.65, crashChance:0.22, crashMin:-0.55, crashMax:-0.25, normalMin:-0.080, normalMax:0.050, volatility:2.8 }
+    }
+  },
+  'v2.1': {
+    label: 'v2.1 - 18 Coin',
+    assets: {
+      BTC: { id:'BTC', name:'Bitcoin', shortName:'BTC', icon:'B', color:'#f59e0b', riskLevel:'Dusuk', riskColor:'emerald', desc:'Guvenli liman.', initialPrice:100, supply:21000000, driftPct:0.003, pumpChance:0.04, pumpMin:0.05, pumpMax:0.12, crashChance:0.04, crashMin:-0.08, crashMax:-0.03, normalMin:-0.020, normalMax:0.025, volatility:0.5 },
+      ETH: { id:'ETH', name:'Ethereum', shortName:'ETH', icon:'E', color:'#38bdf8', riskLevel:'Orta', riskColor:'blue', desc:'Akilli sozlesmeler.', initialPrice:50, supply:120000000, driftPct:0.002, pumpChance:0.06, pumpMin:0.08, pumpMax:0.18, crashChance:0.06, crashMin:-0.12, crashMax:-0.06, normalMin:-0.030, normalMax:0.035, volatility:0.8 },
+      BNB: { id:'BNB', name:'Binance Coin', shortName:'BNB', icon:'N', color:'#fbbf24', riskLevel:'Orta', riskColor:'blue', desc:'Borsa tokeni.', initialPrice:30, supply:150000000, driftPct:0.002, pumpChance:0.05, pumpMin:0.06, pumpMax:0.14, crashChance:0.05, crashMin:-0.10, crashMax:-0.05, normalMin:-0.020, normalMax:0.025, volatility:0.6 },
+      SOL: { id:'SOL', name:'Solana', shortName:'SOL', icon:'S', color:'#a855f7', riskLevel:'Orta-Yuksek', riskColor:'amber', desc:'Hizli blockchain.', initialPrice:25, supply:500000000, driftPct:0.001, pumpChance:0.08, pumpMin:0.12, pumpMax:0.28, crashChance:0.10, crashMin:-0.20, crashMax:-0.10, normalMin:-0.045, normalMax:0.050, volatility:1.1 },
+      DOGE: { id:'DOGE', name:'Dogecoin', shortName:'DOGE', icon:'D', color:'#eab308', riskLevel:'Yuksek', riskColor:'orange', desc:'Meme krali.', initialPrice:8, supply:140000000000, driftPct:0, pumpChance:0.10, pumpMin:0.15, pumpMax:0.35, crashChance:0.14, crashMin:-0.30, crashMax:-0.12, normalMin:-0.055, normalMax:0.060, volatility:1.4 },
+      SHIB: { id:'SHIB', name:'Shiba Inu', shortName:'SHIB', icon:'H', color:'#ef4444', riskLevel:'Cok Yuksek', riskColor:'rose', desc:'Mikro fiyat. Duzeltildi.', initialPrice:1, supply:589000000000000, driftPct:-0.002, pumpChance:0.12, pumpMin:0.25, pumpMax:0.60, crashChance:0.17, crashMin:-0.40, crashMax:-0.18, normalMin:-0.060, normalMax:0.045, volatility:1.9 },
+      BPZ: { id:'BPZ', name:'BalpuzCoin', shortName:'BPZ', icon:'P', color:'#a855f7', riskLevel:'Asiri', riskColor:'fuchsia', desc:'Kumar! Duzeltildi.', initialPrice:10, supply:1000000000, driftPct:-0.003, pumpChance:0.11, pumpMin:0.25, pumpMax:0.55, crashChance:0.20, crashMin:-0.50, crashMax:-0.22, normalMin:-0.070, normalMax:0.050, volatility:2.3 },
+      PEPE: { id:'PEPE', name:'Pepe', shortName:'PEPE', icon:'F', color:'#22c55e', riskLevel:'Asiri', riskColor:'fuchsia', desc:'Kurbaga meme. Duzeltildi.', initialPrice:0.5, supply:420690000000000, driftPct:-0.004, pumpChance:0.12, pumpMin:0.30, pumpMax:0.65, crashChance:0.22, crashMin:-0.55, crashMax:-0.25, normalMin:-0.080, normalMax:0.050, volatility:2.8 },
+      XRP: { id:'XRP', name:'Ripple', shortName:'XRP', icon:'X', color:'#0ea5e9', riskLevel:'Orta', riskColor:'blue', desc:'Odeme odakli.', initialPrice:15, supply:100000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.06, crashMin:-0.15, crashMax:-0.07, normalMin:-0.025, normalMax:0.030, volatility:0.8 },
+      ADA: { id:'ADA', name:'Cardano', shortName:'ADA', icon:'A', color:'#3b82f6', riskLevel:'Orta', riskColor:'blue', desc:'Akilli kontrat.', initialPrice:12, supply:45000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      AVAX: { id:'AVAX', name:'Avalanche', shortName:'AVAX', icon:'V', color:'#e84142', riskLevel:'Orta-Yuksek', riskColor:'amber', desc:'Layer-1.', initialPrice:20, supply:720000000, driftPct:0.001, pumpChance:0.09, pumpMin:0.14, pumpMax:0.30, crashChance:0.10, crashMin:-0.22, crashMax:-0.11, normalMin:-0.045, normalMax:0.050, volatility:1.2 },
+      DOT: { id:'DOT', name:'Polkadot', shortName:'DOT', icon:'T', color:'#ec4899', riskLevel:'Orta', riskColor:'blue', desc:'Interoperabilite.', initialPrice:18, supply:1400000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      LINK: { id:'LINK', name:'Chainlink', shortName:'LINK', icon:'L', color:'#2563eb', riskLevel:'Orta', riskColor:'blue', desc:'Oracle lideri.', initialPrice:14, supply:1000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.06, crashMin:-0.15, crashMax:-0.07, normalMin:-0.025, normalMax:0.030, volatility:0.8 },
+      MATIC: { id:'MATIC', name:'Polygon', shortName:'MATIC', icon:'M', color:'#8b5cf6', riskLevel:'Orta', riskColor:'blue', desc:'Layer-2.', initialPrice:6, supply:10000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      LTC: { id:'LTC', name:'Litecoin', shortName:'LTC', icon:'C', color:'#94a3b8', riskLevel:'Dusuk', riskColor:'emerald', desc:'Dijital gumus.', initialPrice:40, supply:84000000, driftPct:0.002, pumpChance:0.05, pumpMin:0.06, pumpMax:0.14, crashChance:0.05, crashMin:-0.10, crashMax:-0.05, normalMin:-0.020, normalMax:0.025, volatility:0.6 },
+      XLM: { id:'XLM', name:'Stellar', shortName:'XLM', icon:'Y', color:'#06b6d4', riskLevel:'Orta', riskColor:'blue', desc:'Sinir otesi odeme.', initialPrice:5, supply:50000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      ATOM: { id:'ATOM', name:'Cosmos', shortName:'ATOM', icon:'O', color:'#6366f1', riskLevel:'Orta', riskColor:'blue', desc:'Interchain.', initialPrice:9, supply:300000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.22, crashChance:0.07, crashMin:-0.16, crashMax:-0.08, normalMin:-0.028, normalMax:0.032, volatility:0.9 },
+      TRX: { id:'TRX', name:'Tron', shortName:'TRX', icon:'R', color:'#dc2626', riskLevel:'Orta', riskColor:'blue', desc:'Icerik platformu.', initialPrice:3, supply:90000000000, driftPct:0.002, pumpChance:0.07, pumpMin:0.10, pumpMax:0.20, crashChance:0.07, crashMin:-0.15, crashMax:-0.07, normalMin:-0.025, normalMax:0.030, volatility:0.8 }
+    }
+  }
+};
+
+const NEWS_POOLS_GENERIC = {
+  pump: ["Yukselis sinyali! Alicilar piyasaya akin etti.", "Talep patladi, fiyat yukseldi.", "Kurumsal alim haberi geldi."],
+  dump: ["Kar satisi basladi, fiyat geriledi.", "Panik satis dalgasi!", "Balinalar satisa gecti."],
+  normal: ["Piyasa sakin seyrediyor...", "Islem hacmi dusuk.", "Yatirimcilar yon arayisinda.", "Borsalarda sessiz bekleyis.", "Analistler temkinli."]
+};
+
+// ============================================================
+// OYUN DURUMU (aktif)
+// ============================================================
+let state = null;
+let ASSETS_CONFIG = null;
+let COIN_KEYS = null;
+let currentVersion = 'v2.1';
+let autoTimer = null;
+
+const INITIAL_CASH = 1000;
+const FEE_RATE = 0.002;
+const SPREAD_RATE = 0.002;
+
+// ============================================================
+// SES MOTORU
+// ============================================================
+class SoundEngine {
+  constructor() { this.ctx = null; this.enabled = true; }
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return true;
+  }
+  tone(freq, type, dur, vol = 0.12, slideTo = null) {
+    if (!this.enabled || !this.init()) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), this.ctx.currentTime + dur);
+      gain.gain.setValueAtTime(Math.max(0.0001, vol), this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(); osc.stop(this.ctx.currentTime + dur);
+    } catch (e) { }
+  }
+  buy() { this.tone(440, 'sine', 0.12, 0.15, 660); }
+  sellProfit() { this.tone(523.25, 'triangle', 0.1, 0.18); setTimeout(() => this.tone(659.25, 'triangle', 0.1, 0.18), 80); setTimeout(() => this.tone(783.99, 'triangle', 0.22, 0.2), 160); }
+  sellLoss() { this.tone(320, 'sawtooth', 0.25, 0.1, 180); }
+  pump() { this.tone(400, 'sine', 0.15, 0.2, 800); setTimeout(() => this.tone(600, 'triangle', 0.3, 0.22, 1200), 100); }
+  dump() { this.tone(260, 'sawtooth', 0.35, 0.18, 75); }
+  tick() { this.tone(220, 'sine', 0.04, 0.04); }
+  alarm() { this.tone(880, 'square', 0.15, 0.2); setTimeout(() => this.tone(880, 'square', 0.15, 0.2), 250); }
+  liquidation() { this.tone(200, 'sawtooth', 0.5, 0.25, 50); setTimeout(() => this.tone(150, 'sawtooth', 0.6, 0.25, 30), 200); }
+}
+const sound = new SoundEngine();
+
+// ============================================================
+// YARDIMCILAR
+// ============================================================
+function formatMoney(a) {
+  const abs = Math.abs(a || 0);
+  let digits = 2;
+  if (abs < 0.01 && abs > 0) digits = 6;
+  else if (abs < 1) digits = 4;
+  return (a >= 0 ? '' : '-') + abs.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' $';
+}
+function randomBetween(min, max) { return min + Math.random() * (max - min); }
+
+function getTotalNetWorth() {
+  let total = state.cash;
+  for (const key in state.assets) total += state.assets[key].coinsHeld * state.assets[key].price;
+  return total;
+}
+function calcRSI(data, period = 14) {
+  if (data.length < period + 1) return 50;
+  let gains = 0, losses = 0;
+  for (let i = data.length - period; i < data.length; i++) {
+    const diff = data[i] - data[i - 1];
+    if (diff >= 0) gains += diff; else losses -= diff;
+  }
+  if (losses === 0) return 100;
+  const rs = (gains / period) / (losses / period);
+  return 100 - 100 / (1 + rs);
+}
+function calcVolatility(data) {
+  if (data.length < 5) return 0;
+  const recent = data.slice(-10);
+  let sum = 0;
+  for (let i = 1; i < recent.length; i++) sum += Math.abs((recent[i] - recent[i - 1]) / recent[i - 1]);
+  return (sum / (recent.length - 1)) * 100;
+}
+
+// ============================================================
+// SURUM AC / KAPAT
+// ============================================================
+function openVersion(version) {
+  currentVersion = version;
+  ASSETS_CONFIG = VERSION_CONFIGS[version].assets;
+  COIN_KEYS = Object.keys(ASSETS_CONFIG);
+
+  document.getElementById('menu-screen').classList.add('hidden');
+  document.getElementById('game-screen').classList.remove('hidden');
+  document.getElementById('version-badge').textContent = version;
+
+  initGameState();
+}
+
+function backToMenu() {
+  stopAutoPlay();
+  // Oyunu kaydet
+  saveGame();
+  document.getElementById('game-screen').classList.add('hidden');
+  document.getElementById('menu-screen').classList.remove('hidden');
+  updatePlayerInfo();
+}
+
+// ============================================================
+// OYUN BASLAT
+// ============================================================
+function initGameState() {
+  stopAutoPlay();
+  const saved = loadGame();
+  if (saved) {
+    state = saved;
+    addNews('Kaydedilmis oyun yuklendi. Tur ' + state.turn + ' - ' + formatMoney(state.cash), 'neutral');
+  } else {
+    state = {
+      cash: INITIAL_CASH, selectedAsset: COIN_KEYS[0], turn: 1,
+      peakNetWorth: INITIAL_CASH, profitableTrades: 0, totalTrades: 0, liquidations: 0,
+      assets: {}, tradeHistory: [], alarms: [], marketTrend: 0, activeTab: 'chart'
+    };
+    for (const key in ASSETS_CONFIG) {
+      const cfg = ASSETS_CONFIG[key];
+      const history = [];
+      let p = cfg.initialPrice;
+      for (let i = 0; i < 30; i++) {
+        const drift = cfg.driftPct + (Math.random() - 0.5) * 0.03 * cfg.volatility;
+        p = Math.max(0.0001, p * (1 + drift));
+        history.push(p);
+      }
+      const last = history[history.length - 1];
+      const factor = cfg.initialPrice / last;
+      for (let i = 0; i < history.length; i++) {
+        const t = i / (history.length - 1);
+        history[i] = history[i] * (1 + (factor - 1) * t);
+      }
+      state.assets[key] = { price: cfg.initialPrice, lastChangePct: 0, history: history, coinsHeld: 0, investedCost: 0, leverage: 1, entryPrice: 0, liquidationPrice: 0 };
+    }
+    document.getElementById('news-feed').innerHTML = '';
+    addNews('Borsa acildi! ' + formatMoney(INITIAL_CASH) + ' baslangic sermayen hazir.', 'neutral');
+  }
+
+  document.getElementById('invest-input').value = '';
+  setInvestMessage('', '');
+  document.getElementById('bankrupt-modal').classList.add('hidden');
+  document.getElementById('bankrupt-modal').classList.remove('flex');
+  hideModal('help-modal');
+
+  // Alarm coin select
+  const alarmCoinSel = document.getElementById('alarm-coin');
+  alarmCoinSel.innerHTML = COIN_KEYS.map(k => '<option value="' + k + '">' + ASSETS_CONFIG[k].shortName + '</option>').join('');
+
+  // Aktif tab
+  switchTab('chart');
+  updateUI();
+}
+
+// ============================================================
+// KAYIT YUKLE / KAYDET
+// ============================================================
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(getSaveKey(currentVersion));
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || !data.assets) return null;
+    data.activeTab = 'chart';
+    return data;
+  } catch (e) { return null; }
+}
+
+function saveGame() {
+  if (!state) return;
+  try {
+    const save = {
+      cash: state.cash, turn: state.turn, peakNetWorth: state.peakNetWorth,
+      profitableTrades: state.profitableTrades, totalTrades: state.totalTrades,
+      liquidations: state.liquidations, selectedAsset: state.selectedAsset,
+      marketTrend: state.marketTrend,
+      assets: {}, tradeHistory: state.tradeHistory.slice(0, 50), alarms: state.alarms,
+      savedAt: Date.now()
+    };
+    for (const k in state.assets) {
+      const a = state.assets[k];
+      save.assets[k] = {
+        price: a.price, lastChangePct: a.lastChangePct, history: (a.history || []).slice(-45),
+        coinsHeld: a.coinsHeld, investedCost: a.investedCost, leverage: a.leverage || 1,
+        entryPrice: a.entryPrice || 0, liquidationPrice: a.liquidationPrice || 0
+      };
+    }
+    localStorage.setItem(getSaveKey(currentVersion), JSON.stringify(save));
+  } catch (e) { }
+}
+
+// ============================================================
+// PIYASA
+// ============================================================
+function advanceMarket() {
+  if (!state) return;
+  state.turn++;
+  state.marketTrend = state.marketTrend * 0.85 + (Math.random() - 0.5) * 0.3;
+  state.marketTrend = Math.max(-1, Math.min(1, state.marketTrend));
+
+  let notable = false;
+  let bestPump = null, worstDump = null;
+
+  for (const key in ASSETS_CONFIG) {
+    const cfg = ASSETS_CONFIG[key];
+    const asset = state.assets[key];
+    const roll = Math.random();
+    let changePct = 0, eventType = null;
+
+    if (roll < cfg.pumpChance) {
+      changePct = randomBetween(cfg.pumpMin, cfg.pumpMax);
+      eventType = 'pump';
+      if (!bestPump || changePct > bestPump.change) bestPump = { key, change: changePct };
+    } else if (roll < cfg.pumpChance + cfg.crashChance) {
+      changePct = randomBetween(cfg.crashMin, cfg.crashMax);
+      eventType = 'dump';
+      if (!worstDump || changePct < worstDump.change) worstDump = { key, change: changePct };
+    } else {
+      const trendInfluence = state.marketTrend * 0.015 * cfg.volatility;
+      changePct = cfg.driftPct + trendInfluence + randomBetween(cfg.normalMin, cfg.normalMax);
+    }
+
+    asset.price = Math.max(0.0001, asset.price * (1 + changePct));
+    asset.lastChangePct = changePct * 100;
+    asset.history.push(asset.price);
+    if (asset.history.length > 60) asset.history.shift();
+
+    if (asset.coinsHeld > 0 && asset.leverage > 1 && asset.liquidationPrice > 0) {
+      if (asset.price <= asset.liquidationPrice) {
+        liquidatePosition(key); notable = true;
+      }
+    }
+
+    if (key === state.selectedAsset && eventType) {
+      if (eventType === 'pump') { sound.pump(); showFloatingBadge('+%' + (changePct * 100).toFixed(1) + ' YUKSELIS', 'text-emerald-400'); notable = true; }
+      else { sound.dump(); showFloatingBadge('%' + (changePct * 100).toFixed(1) + ' DUSUS', 'text-rose-500'); notable = true; }
+    }
+
+    if (eventType) {
+      const pool = NEWS_POOLS_GENERIC[eventType === 'pump' ? 'pump' : 'dump'];
+      const msg = pool[Math.floor(Math.random() * pool.length)];
+      addNews(msg + ' (' + cfg.shortName + ' ' + (eventType === 'pump' ? '+' : '') + '%' + (changePct * 100).toFixed(1) + ')', eventType);
+    }
+  }
+
+  if (bestPump && bestPump.change > 0.3) addToast(ASSETS_CONFIG[bestPump.key].shortName + ' +%' + (bestPump.change * 100).toFixed(0) + ' yukseldi', 'success');
+  if (worstDump && worstDump.change < -0.3) addToast(ASSETS_CONFIG[worstDump.key].shortName + ' %' + (worstDump.change * 100).toFixed(0) + ' dustu', 'error');
+
+  checkAlarms();
+
+  if (!notable) {
+    sound.tick();
+    if (state.turn % 4 === 0) addNews(NEWS_POOLS_GENERIC.normal[Math.floor(Math.random() * NEWS_POOLS_GENERIC.normal.length)], 'neutral');
+  }
+
+  const netWorth = getTotalNetWorth();
+  if (netWorth > state.peakNetWorth) state.peakNetWorth = netWorth;
+
+  if (netWorth < 0.10) {
+    if (autoTimer) stopAutoPlay();
+    showBankruptModal();
+  }
+
+  updateUI();
+  saveGame();
+}
+
+function liquidatePosition(key) {
+  const asset = state.assets[key];
+  const lost = asset.investedCost;
+  asset.coinsHeld = 0; asset.investedCost = 0; asset.leverage = 1; asset.entryPrice = 0; asset.liquidationPrice = 0;
+  state.liquidations++;
+  sound.liquidation();
+  showFloatingBadge('LIKIDASYON! -' + formatMoney(lost), 'text-rose-500');
+  addNews('LIKIDASYON: ' + ASSETS_CONFIG[key].shortName + ' pozisyonu likide oldu! Kayip: ' + formatMoney(lost), 'dump');
+  addToast(ASSETS_CONFIG[key].shortName + ' likide oldu', 'error');
+  pushTradeHistory({ type: 'liquidate', asset: key, amount: -lost, price: asset.price, leverage: 1 });
+}
+
+function checkAlarms() {
+  for (let i = state.alarms.length - 1; i >= 0; i--) {
+    const a = state.alarms[i];
+    const asset = state.assets[a.asset];
+    if (!asset) continue;
+    const triggered = (a.dir === 'above' && asset.price >= a.price) || (a.dir === 'below' && asset.price <= a.price);
+    if (triggered) {
+      sound.alarm();
+      addToast(ASSETS_CONFIG[a.asset].shortName + ' alarm: ' + formatMoney(asset.price), 'alarm');
+      addNews('Alarm tetiklendi! ' + ASSETS_CONFIG[a.asset].shortName + ' ' + formatMoney(asset.price), 'pump');
+      state.alarms.splice(i, 1);
+    }
+  }
+}
+
+// ============================================================
+// AL / SAT
+// ============================================================
+function investAmount(amount, leverage) {
+  if (typeof amount !== 'number' || isNaN(amount) || amount <= 0) { sound.sellLoss(); setInvestMessage('Gecerli miktar gir.', 'error'); showFloatingBadge('Gecersiz', 'text-rose-400'); return; }
+  if (amount > state.cash + 1e-9) { sound.sellLoss(); setInvestMessage('Bakiye yetersiz.', 'error'); showFloatingBadge('Bakiye yok', 'text-rose-400'); return; }
+  if (amount < 1) { sound.sellLoss(); setInvestMessage('Minimum 1 $ yatirim.', 'error'); return; }
+
+  const asset = state.assets[state.selectedAsset];
+  const fee = amount * FEE_RATE;
+  const spread = amount * SPREAD_RATE;
+  const netAmount = amount - fee - spread;
+  const buyPrice = asset.price * (1 + SPREAD_RATE);
+  const boughtCoins = (netAmount * leverage) / buyPrice;
+
+  state.cash -= amount;
+  if (state.cash < 1e-9) state.cash = 0;
+
+  asset.coinsHeld += boughtCoins;
+  asset.investedCost += amount;
+  asset.leverage = leverage;
+  asset.entryPrice = asset.investedCost / asset.coinsHeld;
+
+  if (leverage > 1) asset.liquidationPrice = asset.entryPrice * (1 - 0.9 / leverage);
+  else asset.liquidationPrice = 0;
+
+  state.totalTrades++;
+  pushTradeHistory({ type: 'buy', asset: state.selectedAsset, amount, price: buyPrice, leverage, fee: fee + spread });
+  setInvestMessage(formatMoney(amount) + ' yatirildi! (' + leverage + 'x)', 'success');
+  sound.buy();
+  showFloatingBadge('+' + formatMoney(amount) + ' (' + leverage + 'x)', 'text-emerald-300');
+  addNews(ASSETS_CONFIG[state.selectedAsset].shortName + ' alimi: ' + formatMoney(amount) + ' (' + leverage + 'x)', 'neutral');
+  updateUI();
+  saveGame();
+}
+
+function sellPosition() {
+  const asset = state.assets[state.selectedAsset];
+  if (asset.coinsHeld <= 0) return;
+
+  const sellPrice = asset.price * (1 - SPREAD_RATE);
+  const grossValue = asset.coinsHeld * sellPrice;
+  const fee = grossValue * FEE_RATE;
+  const netValue = grossValue - fee;
+  const profit = netValue - asset.investedCost;
+
+  state.cash += netValue;
+  asset.coinsHeld = 0; asset.investedCost = 0; asset.leverage = 1; asset.entryPrice = 0; asset.liquidationPrice = 0; asset.lastChangePct = 0;
+
+  state.totalTrades++;
+  if (profit >= 0) {
+    state.profitableTrades++;
+    sound.sellProfit();
+    showFloatingBadge('+' + formatMoney(profit) + ' KAR!', 'text-emerald-400');
+    addNews(ASSETS_CONFIG[state.selectedAsset].shortName + ' satildi! Net kar: +' + formatMoney(profit), 'pump');
+    addToast('+' + formatMoney(profit) + ' kar', 'success');
+  } else {
+    sound.sellLoss();
+    showFloatingBadge(formatMoney(profit) + ' zarar', 'text-rose-400');
+    addNews(ASSETS_CONFIG[state.selectedAsset].shortName + ' zararla kapatildi: ' + formatMoney(profit), 'dump');
+    addToast(formatMoney(profit) + ' zarar', 'error');
+  }
+
+  pushTradeHistory({ type: 'sell', asset: state.selectedAsset, amount: netValue, price: sellPrice, leverage: 1, fee, profit });
+
+  const netWorth = getTotalNetWorth();
+  if (netWorth > state.peakNetWorth) state.peakNetWorth = netWorth;
+  updateUI();
+  saveGame();
+}
+
+function pushTradeHistory(entry) {
+  entry.turn = state.turn; entry.time = Date.now();
+  state.tradeHistory.unshift(entry);
+  if (state.tradeHistory.length > 100) state.tradeHistory.pop();
+}
+
+// ============================================================
+// OTOMATIK
+// ============================================================
+function toggleAutoPlay() {
+  if (autoTimer) stopAutoPlay();
+  else {
+    const icon = document.getElementById('auto-icon');
+    const text = document.getElementById('auto-text');
+    const btn = document.getElementById('auto-play-btn');
+    icon.textContent = '||'; text.textContent = 'Oto: Acik';
+    btn.classList.add('bg-emerald-600/20', 'text-emerald-300', 'border-emerald-500/50');
+    btn.classList.remove('bg-slate-800', 'text-slate-200');
+    autoTimer = setInterval(advanceMarket, 1500);
+  }
+}
+function stopAutoPlay() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  const icon = document.getElementById('auto-icon');
+  const text = document.getElementById('auto-text');
+  const btn = document.getElementById('auto-play-btn');
+  if (icon) icon.textContent = '>';
+  if (text) text.textContent = 'Otomatik';
+  if (btn) {
+    btn.classList.remove('bg-emerald-600/20', 'text-emerald-300', 'border-emerald-500/50');
+    btn.classList.add('bg-slate-800', 'text-slate-200');
+  }
+}
+
+// ============================================================
+// UI YARDIMCILAR
+// ============================================================
+function setInvestMessage(msg, type) {
+  const el = document.getElementById('invest-status-msg');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'text-[10px] font-bold mt-1 min-h-[0.9rem]';
+  if (type === 'error') el.classList.add('text-rose-400');
+  else if (type === 'success') el.classList.add('text-emerald-400');
+}
+
+function showFloatingBadge(text, colorClass) {
+  const container = document.getElementById('floating-container');
+  if (!container) return;
+  const badge = document.createElement('div');
+  badge.className = 'floating-feedback absolute px-3 py-1 rounded-full bg-slate-900/95 border border-slate-700 font-extrabold text-xs sm:text-sm shadow-xl ' + colorClass;
+  badge.textContent = text;
+  badge.style.top = (30 + Math.random() * 40) + '%';
+  container.appendChild(badge);
+  setTimeout(() => badge.remove(), 1200);
+}
+
+function addNews(text, type) {
+  const feed = document.getElementById('news-feed');
+  if (!feed) return;
+  const wasAtTop = feed.scrollTop < 30;
+  const item = document.createElement('div');
+  let styleClass = 'bg-slate-950/70 border-slate-800/80 text-slate-300';
+  if (type === 'pump') styleClass = 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300 font-medium';
+  if (type === 'dump') styleClass = 'bg-rose-950/40 border-rose-500/30 text-rose-300 font-medium';
+  item.className = 'p-2 rounded-lg border ' + styleClass + ' transition-all';
+  item.innerHTML = '<span class="text-[9px] font-mono-num opacity-60 mr-1">[T' + state.turn + ']</span>' + text;
+  feed.prepend(item);
+  while (feed.children.length > 40) feed.removeChild(feed.lastChild);
+  if (wasAtTop) feed.scrollTop = 0;
+}
+
+function addToast(msg, type) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast-enter pointer-events-auto max-w-xs px-4 py-2.5 rounded-xl shadow-2xl border text-xs font-semibold backdrop-blur-md';
+  if (type === 'success') toast.classList.add('bg-emerald-900/90', 'border-emerald-500/50', 'text-emerald-200');
+  else if (type === 'error') toast.classList.add('bg-rose-900/90', 'border-rose-500/50', 'text-rose-200');
+  else if (type === 'alarm') toast.classList.add('bg-amber-900/90', 'border-amber-500/50', 'text-amber-200');
+  else toast.classList.add('bg-slate-900/95', 'border-slate-700', 'text-slate-200');
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.3s, transform 0.3s';
+    toast.style.opacity = '0'; toast.style.transform = 'translateX(40px)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function showBankruptModal() { document.getElementById('bankrupt-modal').classList.remove('hidden'); document.getElementById('bankrupt-modal').classList.add('flex'); }
+function hideModal(id) { const el = document.getElementById(id); if (el) { el.classList.add('hidden'); el.classList.remove('flex'); } }
+
+// ============================================================
+// SEKMELER
+// ============================================================
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('tab-active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + tab));
+  if (tab === 'chart') drawChart();
+  if (tab === 'orderbook') renderOrderBook();
+  if (tab === 'history') renderTradeHistory();
+  if (tab === 'alarms') renderAlarms();
+  if (tab === 'info') renderCoinInfo();
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderAssetTabs() {
+  const container = document.getElementById('asset-tabs');
+  if (!container) return;
+  container.innerHTML = '';
+  for (const key in ASSETS_CONFIG) {
+    const cfg = ASSETS_CONFIG[key];
+    const asset = state.assets[key];
+    const isSelected = state.selectedAsset === key;
+    const hasPos = asset.coinsHeld > 0;
+    const pnl = asset.coinsHeld * asset.price - asset.investedCost;
+    const change = asset.lastChangePct;
+
+    const btn = document.createElement('button');
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', isSelected);
+    btn.className = 'coin-tab p-1.5 rounded-lg border text-left transition relative overflow-hidden btn-press ' +
+      (isSelected ? 'bg-slate-800/90 border-indigo-500 shadow-lg' : 'bg-slate-900/60 border-slate-800 hover:bg-slate-800/50');
+    const changeColor = change > 0 ? 'text-emerald-400' : (change < 0 ? 'text-rose-400' : 'text-slate-400');
+    const changeSign = change > 0 ? '+' : '';
+    let posDot = '';
+    if (hasPos) {
+      const dotColor = pnl >= 0 ? 'bg-emerald-400' : 'bg-rose-400';
+      posDot = '<span class="w-1.5 h-1.5 rounded-full ' + dotColor + ' inline-block"></span>';
+    }
+    btn.innerHTML = '<div class="flex items-center justify-between mb-0.5"><span class="font-bold text-[10px] sm:text-xs text-white flex items-center gap-0.5">' + cfg.icon + ' ' + cfg.shortName + ' ' + posDot + '</span></div>' +
+      '<div class="font-mono-num text-[9px] sm:text-[11px] font-bold text-slate-200">' + formatMoney(asset.price) + '</div>' +
+      '<div class="font-mono-num text-[8px] sm:text-[10px] font-semibold ' + changeColor + '">' + changeSign + change.toFixed(1) + '%</div>';
+    btn.addEventListener('click', function() { state.selectedAsset = key; sound.tick(); updateUI(); });
+    container.appendChild(btn);
+  }
+}
+
+function drawChart() {
+  const wrapper = document.getElementById('chart-wrapper');
+  const canvas = document.getElementById('priceChart');
+  if (!wrapper || !canvas || state.activeTab !== 'chart') return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = wrapper.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+  canvas.style.width = rect.width + 'px'; canvas.style.height = rect.height + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const width = rect.width, height = rect.height;
+  ctx.clearRect(0, 0, width, height);
+
+  const asset = state.assets[state.selectedAsset];
+  const data = asset.history;
+  if (data.length < 2) return;
+
+  const rawMin = Math.min.apply(null, data), rawMax = Math.max.apply(null, data);
+  const rawRange = rawMax - rawMin;
+  const pad = Math.max(rawRange * 0.15, rawMax * 0.02, rawMax * 0.001);
+  const minVal = Math.max(0, rawMin - pad), maxVal = rawMax + pad;
+  const range = maxVal - minVal || 0.0001;
+
+  const padL = 12, padR = 60, padT = 16, padB = 16;
+  const plotW = width - padL - padR, plotH = height - padT - padB;
+
+  ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)'; ctx.lineWidth = 1;
+  ctx.font = '9px "JetBrains Mono", monospace'; ctx.fillStyle = '#64748b';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH / 4) * i;
+    const price = maxVal - (range / 4) * i;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+    let label;
+    if (price < 0.01) label = price.toFixed(4) + '$';
+    else if (price < 1) label = price.toFixed(3) + '$';
+    else label = price.toFixed(1) + '$';
+    ctx.fillText(label, width - padR + 4, y + 3);
+  }
+
+  if (asset.coinsHeld > 0 && asset.entryPrice > 0) {
+    const avg = asset.entryPrice;
+    if (avg >= minVal && avg <= maxVal) {
+      const y = padT + plotH - ((avg - minVal) / range) * plotH;
+      ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.fillText('ALIS', padL + 4, y - 5); ctx.restore();
+    }
+  }
+  if (asset.coinsHeld > 0 && asset.liquidationPrice > 0 && asset.liquidationPrice >= minVal && asset.liquidationPrice <= maxVal) {
+    const y = padT + plotH - ((asset.liquidationPrice - minVal) / range) * plotH;
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+    ctx.fillStyle = '#ef4444'; ctx.fillText('LIKID', padL + 4, y - 5); ctx.restore();
+  }
+
+  const isPositive = asset.lastChangePct >= 0;
+  const color = isPositive ? '#10b981' : '#ef4444';
+  const points = data.map(function(v, i) { return { x: padL + (i / (data.length - 1)) * plotW, y: padT + plotH - ((v - minVal) / range) * plotH }; });
+
+  const grad = ctx.createLinearGradient(0, padT, 0, height - padB);
+  grad.addColorStop(0, isPositive ? 'rgba(16,185,129,0.28)' : 'rgba(239,68,68,0.28)');
+  grad.addColorStop(1, 'rgba(15,23,42,0)');
+  ctx.beginPath(); ctx.moveTo(points[0].x, height - padB);
+  points.forEach(function(p) { ctx.lineTo(p.x, p.y); });
+  ctx.lineTo(points[points.length - 1].x, height - padB);
+  ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+  ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+  ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+
+  const last = points[points.length - 1];
+  ctx.beginPath(); ctx.arc(last.x, last.y, 4, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  ctx.beginPath(); ctx.arc(last.x, last.y, 8, 0, Math.PI * 2);
+  ctx.fillStyle = isPositive ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'; ctx.fill();
+}
+
+function renderOrderBook() {
+  const asset = state.assets[state.selectedAsset];
+  const bidsEl = document.getElementById('order-bids');
+  const asksEl = document.getElementById('order-asks');
+  const spreadEl = document.getElementById('spread-val');
+  if (!bidsEl || !asksEl) return;
+  const base = asset.price, spread = base * SPREAD_RATE;
+  bidsEl.innerHTML = ''; asksEl.innerHTML = '';
+  const maxVol = 100;
+  for (let i = 0; i < 8; i++) {
+    const bidPrice = base - spread * (i + 1);
+    const bidVol = Math.round(20 + Math.random() * 80);
+    const bid = document.createElement('div');
+    bid.className = 'relative flex justify-between px-1.5 py-0.5 rounded text-emerald-300 font-mono-num text-[10px]';
+    bid.innerHTML = '<div class="absolute inset-y-0 right-0 bg-emerald-500/10 rounded" style="width:' + ((bidVol / maxVol) * 100) + '%"></div><span class="relative z-10">' + (bidPrice < 1 ? bidPrice.toFixed(4) : bidPrice.toFixed(2)) + '</span><span class="relative z-10 opacity-70">' + bidVol + '</span>';
+    bidsEl.appendChild(bid);
+    const askPrice = base + spread * (i + 1);
+    const askVol = Math.round(20 + Math.random() * 80);
+    const ask = document.createElement('div');
+    ask.className = 'relative flex justify-between px-1.5 py-0.5 rounded text-rose-300 font-mono-num text-[10px]';
+    ask.innerHTML = '<div class="absolute inset-y-0 left-0 bg-rose-500/10 rounded" style="width:' + ((askVol / maxVol) * 100) + '%"></div><span class="relative z-10">' + (askPrice < 1 ? askPrice.toFixed(4) : askPrice.toFixed(2)) + '</span><span class="relative z-10 opacity-70">' + askVol + '</span>';
+    asksEl.appendChild(ask);
+  }
+  if (spreadEl) spreadEl.textContent = spread.toFixed(4) + ' $';
+}
+
+function renderTradeHistory() {
+  const el = document.getElementById('trade-history');
+  if (!el) return;
+  if (state.tradeHistory.length === 0) { el.innerHTML = '<div class="text-slate-500 text-center py-8">Henuz islem yok</div>'; return; }
+  el.innerHTML = state.tradeHistory.map(function(t) {
+    const cfg = ASSETS_CONFIG[t.asset];
+    let color, label;
+    if (t.type === 'buy') { color = 'text-indigo-300'; label = 'AL ' + formatMoney(t.amount) + (t.leverage > 1 ? ' (' + t.leverage + 'x)' : ''); }
+    else if (t.type === 'sell') { color = t.profit >= 0 ? 'text-emerald-300' : 'text-rose-300'; label = 'SAT ' + formatMoney(t.amount) + ' (' + (t.profit >= 0 ? '+' : '') + formatMoney(t.profit) + ')'; }
+    else { color = 'text-rose-400'; label = 'LIKID ' + formatMoney(t.amount); }
+    return '<div class="flex justify-between items-center px-2 py-1 rounded bg-slate-900/50 ' + color + '"><span><strong>' + cfg.shortName + '</strong> ' + label + '</span><span class="text-[9px] text-slate-500 font-mono-num">T' + t.turn + '</span></div>';
+  }).join('');
+}
+
+function renderAlarms() {
+  const el = document.getElementById('alarm-list');
+  if (!el) return;
+  if (state.alarms.length === 0) { el.innerHTML = '<div class="text-slate-500 text-center py-4">Alarm yok</div>'; return; }
+  el.innerHTML = state.alarms.map(function(a, i) {
+    return '<div class="flex justify-between items-center px-2 py-1 rounded bg-slate-900/50 text-amber-300"><span>' + ASSETS_CONFIG[a.asset].shortName + ' ' + (a.dir === 'above' ? 'UST' : 'ALT') + ' ' + formatMoney(a.price) + '</span><button data-alarm-idx="' + i + '" class="text-rose-400 hover:text-rose-300 font-bold text-xs alarm-del">x</button></div>';
+  }).join('');
+  el.querySelectorAll('.alarm-del').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      const idx = parseInt(e.target.dataset.alarmIdx);
+      state.alarms.splice(idx, 1);
+      renderAlarms();
+      saveGame();
+    });
+  });
+}
+
+function renderCoinInfo() {
+  const el = document.getElementById('coin-info-content');
+  if (!el) return;
+  const cfg = ASSETS_CONFIG[state.selectedAsset];
+  const asset = state.assets[state.selectedAsset];
+  const rsi = calcRSI(asset.history);
+  const vol = calcVolatility(asset.history);
+  const riskColorMap = { 'emerald': 'text-emerald-400 bg-emerald-500/20', 'blue': 'text-blue-400 bg-blue-500/20', 'amber': 'text-amber-400 bg-amber-500/20', 'orange': 'text-orange-400 bg-orange-500/20', 'rose': 'text-rose-400 bg-rose-500/20', 'fuchsia': 'text-fuchsia-400 bg-fuchsia-500/20' };
+  const riskClass = riskColorMap[cfg.riskColor] || 'text-slate-400 bg-slate-500/20';
+  el.innerHTML = '<div class="bg-slate-900/70 rounded-lg p-2.5 border border-slate-800"><div class="flex items-center gap-2 mb-1"><span class="text-xl">' + cfg.icon + '</span><span class="font-bold text-white">' + cfg.name + '</span><span class="text-[10px] px-1.5 py-0.5 rounded ' + riskClass + ' font-bold">' + cfg.riskLevel + ' RISK</span></div><p class="text-slate-400 text-[11px]">' + cfg.desc + '</p></div>' +
+    '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
+    '<div class="bg-slate-900/70 rounded-lg p-2 border border-slate-800"><div class="text-slate-500 text-[9px]">Pump Sansi</div><div class="font-mono-num font-bold text-emerald-400">%' + (cfg.pumpChance * 100).toFixed(1) + '</div></div>' +
+    '<div class="bg-slate-900/70 rounded-lg p-2 border border-slate-800"><div class="text-slate-500 text-[9px]">Dump Sansi</div><div class="font-mono-num font-bold text-rose-400">%' + (cfg.crashChance * 100).toFixed(1) + '</div></div>' +
+    '<div class="bg-slate-900/70 rounded-lg p-2 border border-slate-800"><div class="text-slate-500 text-[9px]">RSI</div><div class="font-mono-num font-bold ' + (rsi >= 70 ? 'text-rose-400' : rsi <= 30 ? 'text-emerald-400' : 'text-slate-200') + '">' + rsi.toFixed(1) + '</div></div>' +
+    '<div class="bg-slate-900/70 rounded-lg p-2 border border-slate-800"><div class="text-slate-500 text-[9px]">Volatilite</div><div class="font-mono-num font-bold text-amber-400">%' + vol.toFixed(1) + '</div></div>' +
+    '</div>';
+}
+
+function drawPieChart() {
+  const canvas = document.getElementById('pie-chart');
+  const legend = document.getElementById('pie-legend');
+  if (!canvas || !legend) return;
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width, cx = size / 2, cy = size / 2, r = size / 2 - 4;
+
+  const data = [{ label: 'Nakit', value: state.cash, color: '#64748b' }];
+  for (const key in state.assets) {
+    const a = state.assets[key];
+    const val = a.coinsHeld * a.price;
+    if (val > 0.01) data.push({ label: ASSETS_CONFIG[key].shortName, value: val, color: ASSETS_CONFIG[key].color });
+  }
+  const total = data.reduce(function(s, d) { return s + d.value; }, 0);
+  ctx.clearRect(0, 0, size, size);
+
+  if (total <= 0) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill();
+    legend.innerHTML = '<div class="text-slate-500 text-[10px]">Bos portfoy</div>'; return;
+  }
+
+  let start = -Math.PI / 2;
+  data.forEach(function(d) {
+    const angle = (d.value / total) * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, start + angle); ctx.closePath(); ctx.fillStyle = d.color; ctx.fill();
+    start += angle;
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill();
+
+  legend.innerHTML = data.map(function(d) {
+    return '<div class="flex items-center justify-between gap-1"><span class="flex items-center gap-1 min-w-0"><span class="w-2 h-2 rounded-full shrink-0" style="background:' + d.color + '"></span><span class="truncate">' + d.label + '</span></span><span class="font-mono-num text-slate-300 shrink-0">' + ((d.value / total) * 100).toFixed(0) + '%</span></div>';
+  }).join('');
+}
+
+function updateUI() {
+  const cfg = ASSETS_CONFIG[state.selectedAsset];
+  const asset = state.assets[state.selectedAsset];
+  const netWorth = getTotalNetWorth();
+  if (netWorth > state.peakNetWorth) state.peakNetWorth = netWorth;
+
+  document.getElementById('cash-display').textContent = formatMoney(state.cash);
+  const nwEl = document.getElementById('networth-display');
+  nwEl.textContent = formatMoney(netWorth);
+  nwEl.className = 'font-mono-num font-bold text-xs sm:text-sm ' + (netWorth >= INITIAL_CASH ? 'text-emerald-400' : 'text-rose-400');
+  document.getElementById('turn-display').textContent = state.turn;
+
+  document.getElementById('coin-icon').textContent = cfg.icon;
+  document.getElementById('coin-name').textContent = cfg.name + ' (' + cfg.shortName + ')';
+  document.getElementById('coin-risk-badge').textContent = cfg.riskLevel + ' Risk';
+  document.getElementById('coin-desc').textContent = cfg.desc;
+  document.getElementById('coin-price').textContent = formatMoney(asset.price);
+
+  const chg = asset.lastChangePct;
+  const chgEl = document.getElementById('coin-last-change');
+  chgEl.textContent = 'Son tur: ' + (chg > 0 ? '+' : '') + '%' + chg.toFixed(2);
+  chgEl.className = 'font-mono-num text-[11px] sm:text-sm font-bold ' + (chg > 0 ? 'text-emerald-400' : chg < 0 ? 'text-rose-400' : 'text-slate-400');
+
+  const moodEl = document.getElementById('market-mood');
+  const trend = state.marketTrend;
+  if (trend > 0.3) { moodEl.textContent = 'BOGA Piyasasi'; moodEl.className = 'px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold'; }
+  else if (trend < -0.3) { moodEl.textContent = 'AYI Piyasasi'; moodEl.className = 'px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold'; }
+  else { moodEl.textContent = 'Piyasa: Sakin'; moodEl.className = 'px-2 py-1 rounded-lg bg-slate-800/90 text-slate-300 font-medium'; }
+
+  const trendEl = document.getElementById('market-trend');
+  if (trendEl) trendEl.textContent = 'Trend: ' + (trend > 0 ? '+' : '') + (trend * 100).toFixed(0);
+
+  const rsi = calcRSI(asset.history);
+  const rsiEl = document.getElementById('rsi-val');
+  rsiEl.textContent = rsi.toFixed(1);
+  rsiEl.className = 'font-mono-num font-bold ' + (rsi >= 70 ? 'text-rose-400' : rsi <= 30 ? 'text-emerald-400' : 'text-slate-300');
+  const vol = calcVolatility(asset.history);
+  const volEl = document.getElementById('vol-val');
+  if (volEl) { volEl.textContent = '%' + vol.toFixed(1); volEl.className = 'font-mono-num font-bold ' + (vol > 10 ? 'text-rose-400' : vol > 5 ? 'text-amber-400' : 'text-emerald-400'); }
+
+  const recent = asset.history.slice(-24);
+  document.getElementById('high-val').textContent = formatMoney(Math.max.apply(null, recent));
+  document.getElementById('low-val').textContent = formatMoney(Math.min.apply(null, recent));
+
+  const currentVal = asset.coinsHeld * asset.price;
+  const pnl = currentVal - asset.investedCost;
+  const pnlPct = asset.investedCost > 0 ? (pnl / asset.investedCost) * 100 : 0;
+
+  document.getElementById('invested-amount').textContent = formatMoney(asset.investedCost);
+  document.getElementById('current-pos-value').textContent = formatMoney(currentVal);
+  document.getElementById('avg-cost').textContent = asset.entryPrice > 0 ? formatMoney(asset.entryPrice) : '-';
+  document.getElementById('leverage-display').textContent = asset.coinsHeld > 0 ? asset.leverage + 'x' : '1x';
+
+  const liqWarn = document.getElementById('liq-warning');
+  if (asset.coinsHeld > 0 && asset.liquidationPrice > 0) {
+    liqWarn.classList.remove('hidden');
+    document.getElementById('liq-price').textContent = formatMoney(asset.liquidationPrice);
+  } else liqWarn.classList.add('hidden');
+
+  const posBadge = document.getElementById('position-status-badge');
+  const pnlEl = document.getElementById('pnl-display');
+  const sellBtn = document.getElementById('sell-btn');
+
+  if (asset.coinsHeld > 0) {
+    sellBtn.disabled = false;
+    if (pnl >= 0) {
+      posBadge.textContent = 'KARDA';
+      posBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+      pnlEl.textContent = '+' + formatMoney(pnl) + ' (+%' + pnlPct.toFixed(1) + ')';
+      pnlEl.className = 'font-mono-num text-xs sm:text-sm font-extrabold text-emerald-400';
+      sellBtn.classList.add('glow-green'); sellBtn.classList.remove('glow-red');
+    } else {
+      posBadge.textContent = 'ZARARDA';
+      posBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-400';
+      pnlEl.textContent = formatMoney(pnl) + ' (%' + pnlPct.toFixed(1) + ')';
+      pnlEl.className = 'font-mono-num text-xs sm:text-sm font-extrabold text-rose-400';
+      sellBtn.classList.remove('glow-green'); sellBtn.classList.add('glow-red');
+    }
+  } else {
+    sellBtn.disabled = true;
+    sellBtn.classList.remove('glow-green', 'glow-red');
+    posBadge.textContent = 'Yok';
+    posBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400';
+    pnlEl.textContent = '0,00 $ (%0.0)';
+    pnlEl.className = 'font-mono-num text-xs sm:text-sm font-bold text-slate-500';
+  }
+
+  document.getElementById('stat-peak').textContent = formatMoney(state.peakNetWorth);
+  document.getElementById('stat-trades').textContent = state.profitableTrades;
+  document.getElementById('stat-total-trades').textContent = state.totalTrades;
+  document.getElementById('stat-liq').textContent = state.liquidations;
+
+  const inputVal = parseFloat(document.getElementById('invest-input').value);
+  if (!isNaN(inputVal) && inputVal > 0) {
+    const totalFee = inputVal * (FEE_RATE + SPREAD_RATE);
+    document.getElementById('fee-preview').textContent = 'Tahmini: ' + formatMoney(totalFee);
+  } else document.getElementById('fee-preview').textContent = 'Tahmini: 0,00 $';
+
+  renderAssetTabs();
+  if (state.activeTab === 'chart') drawChart();
+  if (state.activeTab === 'orderbook') renderOrderBook();
+  if (state.activeTab === 'history') renderTradeHistory();
+  if (state.activeTab === 'alarms') renderAlarms();
+  if (state.activeTab === 'info') renderCoinInfo();
+  drawPieChart();
+}
+
+// ============================================================
+// OLAYLAR
+// ============================================================
+function bindEvents() {
+  document.getElementById('next-turn-btn').addEventListener('click', advanceMarket);
+  document.getElementById('auto-play-btn').addEventListener('click', toggleAutoPlay);
+  document.getElementById('sound-toggle').addEventListener('click', function(e) {
+    sound.enabled = !sound.enabled;
+    e.currentTarget.textContent = sound.enabled ? 'S' : 'X';
+    addToast(sound.enabled ? 'Ses acik' : 'Ses kapali', 'info');
+  });
+  document.getElementById('reset-btn').addEventListener('click', function() {
+    if (confirm('Bu surumdeki ilerlemeyi sifirlamak istedigine emin misin?')) {
+      localStorage.removeItem(getSaveKey(currentVersion));
+      initGameState();
+    }
+  });
+  document.getElementById('modal-reset-btn').addEventListener('click', function() {
+    localStorage.removeItem(getSaveKey(currentVersion));
+    initGameState();
+  });
+  document.getElementById('help-btn').addEventListener('click', function() {
+    document.getElementById('help-modal').classList.remove('hidden');
+    document.getElementById('help-modal').classList.add('flex');
+  });
+  document.getElementById('help-close').addEventListener('click', function() { hideModal('help-modal'); });
+  document.getElementById('help-modal').addEventListener('click', function(e) { if (e.target.id === 'help-modal') hideModal('help-modal'); });
+
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() { switchTab(btn.dataset.tab); });
+  });
+
+  const investInput = document.getElementById('invest-input');
+  const investBtn = document.getElementById('invest-submit-btn');
+  const levSlider = document.getElementById('leverage-slider');
+  const levLabel = document.getElementById('lev-label');
+
+  levSlider.addEventListener('input', function() { levLabel.textContent = levSlider.value + 'x'; });
+
+  investBtn.addEventListener('click', function() {
+    const val = parseFloat(investInput.value);
+    const lev = parseInt(levSlider.value) || 1;
+    investAmount(val, lev);
+    if (!isNaN(val) && val > 0 && val <= state.cash + 1e-9) investInput.value = '';
+  });
+
+  investInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); investBtn.click(); } });
+  investInput.addEventListener('input', function() {
+    setInvestMessage('', '');
+    const v = parseFloat(investInput.value);
+    if (!isNaN(v) && v > 0) {
+      const totalFee = v * (FEE_RATE + SPREAD_RATE);
+      document.getElementById('fee-preview').textContent = 'Tahmini: ' + formatMoney(totalFee);
+    } else document.getElementById('fee-preview').textContent = 'Tahmini: 0,00 $';
+  });
+
+  document.querySelectorAll('.quick-amt').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const pct = parseFloat(btn.dataset.pct);
+      investInput.value = (state.cash * pct).toFixed(2);
+      investInput.dispatchEvent(new Event('input'));
+    });
+  });
+
+  document.getElementById('sell-btn').addEventListener('click', sellPosition);
+  document.getElementById('hodl-btn').addEventListener('click', function() { advanceMarket(); showFloatingBadge('HODL!', 'text-amber-400'); });
+
+  document.getElementById('alarm-add').addEventListener('click', function() {
+    const asset = document.getElementById('alarm-coin').value;
+    const dir = document.getElementById('alarm-dir').value;
+    const price = parseFloat(document.getElementById('alarm-price').value);
+    if (!asset || isNaN(price) || price <= 0) { addToast('Gecerli fiyat gir', 'error'); return; }
+    state.alarms.push({ asset: asset, dir: dir, price: price });
+    document.getElementById('alarm-price').value = '';
+    addToast(ASSETS_CONFIG[asset].shortName + ' alarm eklendi', 'alarm');
+    renderAlarms();
+    saveGame();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+    if (document.getElementById('game-screen').classList.contains('hidden')) return;
+    if (e.code === 'Space') { e.preventDefault(); advanceMarket(); }
+    else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); investBtn.click(); }
+    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); if (!document.getElementById('sell-btn').disabled) sellPosition(); }
+  });
+
+  let resizeTimer;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() { if (state && !document.getElementById('game-screen').classList.contains('hidden')) { drawChart(); drawPieChart(); } }, 100);
+  });
+
+  setInterval(function() { if (state && !document.getElementById('game-screen').classList.contains('hidden')) saveGame(); }, 10000);
+}
+
+// ============================================================
+// BASLAT
+// ============================================================
+window.addEventListener('DOMContentLoaded', function() {
+  bindEvents();
+  updatePlayerInfo();
+});
+</script>
+</body>
+</html>
